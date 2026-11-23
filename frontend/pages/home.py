@@ -35,17 +35,6 @@ def main_page(drawer_slot, main_slot):
 
                 ui.label("Between the carousel").classes("text-xl mt-2")
 
-                with ui.carousel(animated=True, arrows=True, navigation=True).props(
-                    "height=400px"
-                ) as carousel:
-                    for image in carousel_images:
-                        with ui.carousel_slide().classes("p-0"):
-                            ui.image(f"{image['url']}").classes(
-                                f"w-[{image['width']}px]"
-                            )
-
-                ui.label("Below the carousel").classes("text-xl mt-2")
-
                 ui.button(
                     "Go to the dashboard", on_click=lambda: ui.navigate.to("/dashboard")
                 )

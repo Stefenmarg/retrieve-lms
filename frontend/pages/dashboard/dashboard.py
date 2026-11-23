@@ -33,6 +33,20 @@ def dashboard_page(drawer_slot, main_slot):
     with main_slot:
         ui.label(f"Welcome, {get_token_payload()['full_name']}!")
 
-        joined_courses(main_slot, course_columns)
+        with ui.tabs().classes("w-full") as tabs:
+            joined_tab = ui.tab("joined", label="Courses Joined", icon="auto_stories")
+            available_tab = ui.tab("available", label="Available Courses", icon="book")
 
-        available_courses(main_slot, course_columns)
+        with ui.tab_panels(tabs, value="joined").classes("w-full") as panels:
+            with ui.tab_panel("joined"):
+                joined_courses(ui.column().classes("w-full"), course_columns)
+
+            with ui.tab_panel("available"):
+                available_container = ui.column().classes("w-full")
+
+        def on_tab_change(e):
+            if e.value == "available":
+                available_container.clear()
+                available_courses(available_container, course_columns)
+
+        panels.on_value_change(on_tab_change)

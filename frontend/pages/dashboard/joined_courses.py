@@ -13,7 +13,9 @@ def joined_courses(slot, course_columns, pagination_size: int = 5):
             rows=courses,
             row_key="name",
             pagination=pagination_size,
-        )
+        ).classes("w-full")
+
+        table.on("rowClick", lambda e: ui.navigate.to(f"/course/{e.args[1]['id']}"))
 
         table.add_slot(
             "body-cell-restriction_status",

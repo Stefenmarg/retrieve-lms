@@ -11,7 +11,7 @@ def join_course(course: dict):
     course_request = course["restriction_status"] == "request"
     course_open = course["restriction_status"] == "open"
 
-    if course_closed
+    if course_closed:
         ui.notify("You cannot join closed courses", color="negative")
         return
 
@@ -24,7 +24,7 @@ def join_course(course: dict):
                 label="Your request reason",
                 placeholder="Your message",
             )
-            message=join_message.value
+            message = join_message.value
 
         with ui.row():
             ui.button(
@@ -34,7 +34,7 @@ def join_course(course: dict):
                         int(
                             course["id"],
                         ),
-                        message=message
+                        message=message,
                     ),
                     dialog.close(),
                 ),
@@ -48,26 +48,16 @@ def available_courses(slot, course_columns, pagination_size: int = 5):
     with slot:
         courses = list_available()
 
-        ui.label("Courses available to join").classes("text-xl mt-2")
+        ui.label("Courses that are available for you to join").classes("text-xl mt-2")
 
         table = ui.table(
             columns=course_columns,
             rows=courses,
             row_key="name",
             pagination=pagination_size,
-        )
+        ).classes("w-full")
 
-        table.add_slot(
-            "body-cell-name",
-            """
-            <q-td :props="props">
-                <q-btn flat :label="props.value"
-                       @click="() => $parent.$emit('join', props.row)" />
-            </q-td>
-            """,
-        )
-
-        table.on("join", lambda e: join_course(e.args))
+        table.on("rowClick", lambda e: join_course(e.args[1]))
 
         table.add_slot(
             "body-cell-restriction_status",

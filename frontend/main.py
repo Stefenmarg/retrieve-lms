@@ -3,6 +3,7 @@ from functools import partial
 from modules.config import settings
 from nicegui import app, ui
 from pages.auth.auth import auth_page
+from pages.course.course import course_page
 from pages.dashboard.dashboard import dashboard_page
 from pages.home import main_page
 
@@ -48,6 +49,7 @@ def root():
             "/": partial(main_page, drawer_slot, main_slot),
             "/auth": partial(auth_page, drawer_slot, main_slot),
             "/dashboard": partial(dashboard_page, drawer_slot, main_slot),
+            "/course/{course_id}": partial(course_page, drawer_slot, main_slot),
         },
         show_404=True,
     )
