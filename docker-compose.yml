@@ -1,5 +1,6 @@
 services:
   retrieve-lms-backend:
+    hostname: retrieve-lms-backend
     build:
       context: .
       dockerfile: Dockerfile.backend
@@ -27,6 +28,7 @@ services:
           path: .env
 
   retrieve-lms-frontend:
+    hostname: retrieve-lms-frontend
     build:
       context: .
       dockerfile: Dockerfile.frontend

@@ -1,10 +1,11 @@
 from modules.api import get_token_payload
 from modules.endpoints.courses import list_available, list_joined
 from modules.security import needs_authentication
+from modules.data import COURSE_CREATE_ALLOW
 from nicegui import ui
 from pages.dashboard.available_courses import available_courses
 from pages.dashboard.joined_courses import joined_courses
-
+from pages.dashboard.managerial.create_course import create_course
 course_columns = [
     {"name": "name", "label": "Course name", "field": "name", "sortable": True},
     {
@@ -26,8 +27,6 @@ course_columns = [
 def dashboard_page(drawer_slot, main_slot):
     ui.page_title("Retrieve - Dashboard")
 
-    drawer_slot.clear()
-
     main_slot.clear()
 
     with main_slot:
@@ -36,6 +35,8 @@ def dashboard_page(drawer_slot, main_slot):
         with ui.tabs().classes("w-full") as tabs:
             joined_tab = ui.tab("joined", label="Courses Joined", icon="auto_stories")
             available_tab = ui.tab("available", label="Available Courses", icon="book")
+            if get_token_payload()['role'] in COURSE_CREATE_ALLOW: 
+                create_tab = ui.tab("create", label="Create Courses", icon="book")
 
         with ui.tab_panels(tabs, value="joined").classes("w-full") as panels:
             with ui.tab_panel("joined"):
@@ -43,6 +44,12 @@ def dashboard_page(drawer_slot, main_slot):
 
             with ui.tab_panel("available"):
                 available_container = ui.column().classes("w-full")
+
+            if get_token_payload()['role'] in COURSE_CREATE_ALLOW:
+                with ui.tab_panel("create"):
+                    with ui.column().classes("w-full items-center"):
+                        create_course()
+
 
         def on_tab_change(e):
             if e.value == "available":

@@ -19,28 +19,27 @@ def root():
 
     with ui.left_drawer(fixed=True, top_corner=True, bottom_corner=True) as left_drawer:
         ui.label("Navigation menu")
+        
+        # Dynamic navigation menu with constant links and per-page links support
         ui.separator()
+        drawer_slot = ui.expansion('Links', icon='home', group="group", value=True).classes('w-full')
+        with drawer_slot:
+            ui.link("Home", "/")
+            ui.link("Dashboard", "/dashboard")
 
-        # Navigation menu set by the root page
-        ui.link("Home", "/")
-
-        # Dynamic navigation menu set by the child page
-        drawer_slot = ui.column()
-
-        # The continuation of navigation menu set by the root page
+        # Static navigation menu with helpful links
         ui.separator()
-        ui.label("Important links")
-
-        ui.link("GitLab Repo", "https://gitlab.com/stefenmarg/retrieve-lms")
-        ui.link("GitHub Mirror", "https://github.com/Stefenmarg/retrieve-lms")
-        ui.link("NiceGUI", "https://nicegui.io/")
-        ui.link(
-            "Material Icons", "https://fonts.google.com/icons?icon.set=Material+Icons"
-        )
+        with ui.expansion('Important links', icon='link', group="group").classes('w-full'):
+            ui.link("GitLab Repo", "https://gitlab.com/stefenmarg/retrieve-lms")
+            ui.link("GitHub Mirror", "https://github.com/Stefenmarg/retrieve-lms")
+            ui.link("NiceGUI", "https://nicegui.io/")
+            ui.link(
+                "Material Icons", "https://fonts.google.com/icons?icon.set=Material+Icons"
+            )
 
     # Slot where content is set by child page
     main_slot = ui.column().classes(
-        "w-full min-h-screen items-center justify-center gap-2"
+        "w-full items-center justify-center gap-2"
     )
 
     # URL Based routing for page access

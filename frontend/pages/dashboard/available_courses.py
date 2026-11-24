@@ -1,5 +1,3 @@
-from shlex import join
-
 from modules.endpoints.courses import join_course_by_id, list_available
 from nicegui import ui
 

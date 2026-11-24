@@ -1,0 +1,44 @@
+from nicegui import ui
+
+from modules.data import COURSE_JOIN_TYPES, COURSE_LLM_TYPES
+from modules.forms.course_create_rules import field_validation_rules
+
+def create_course():
+    def try_create():
+        valid = all([name.validate(), description.validate()])
+        if not valid:
+            return
+        ui.notify(
+            f"Created '{name.value}' "
+            f"(join: {restriction_status.value}, LLM: {llm_enabled.value})"
+        )
+        # TODO: call your create endpoint here
+
+    with ui.card().classes("w-full max-w-xl gap-4"):
+        ui.label("Create a course").classes("text-xl self-center")
+
+        name = (
+            ui.input(label="Course title", validation=field_validation_rules)
+            .props("clearable")
+            .classes("w-full")
+            .on("keydown.enter", lambda: description.run_method("focus"))
+        )
+
+        description = (
+            ui.textarea(
+                label="Course description",
+                placeholder="Describe the course",
+                validation=field_validation_rules,
+            )
+            .props("clearable")
+            .classes("w-full")
+        )
+
+        ui.label("Who can join?")
+        restriction_status = ui.toggle(COURSE_JOIN_TYPES, value=COURSE_JOIN_TYPES[0])
+
+        ui.label("LLM features")
+        llm_enabled = ui.toggle(COURSE_LLM_TYPES, value=COURSE_LLM_TYPES[0])
+
+        with ui.row().classes("w-full justify-end"):
+            ui.button("Create", on_click=try_create).props("color=primary")

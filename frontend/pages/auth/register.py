@@ -1,19 +1,21 @@
 from modules.config import settings
 from modules.endpoints.auth import login, register
-from modules.form_rules import (
+from modules.forms.auth_rules import (
     email_validation_rules,
     full_name_validation_rules,
     password_validation_rules,
 )
 from nicegui import ui
-
+from modules.data import SIGNUP_ROLES, SIGNUP_ROLES_DEMO
 
 def register_page(slot, redirected, redirected_to):
     # The allowed register roles, if the platform is
     # in demo mode allow admin account creation
-    SIGNUP_ROLES = ["student", "teacher"]
     if settings.app_demo:
-        SIGNUP_ROLES.append("admin")
+        SIGNUP_ROLES_LIST = SIGNUP_ROLES
+    else: 
+        SIGNUP_ROLES_LIST = SIGNUP_ROLES_DEMO
+
 
     def try_register():
         # Validate form content
@@ -121,8 +123,8 @@ def register_page(slot, redirected, redirected_to):
 
         with ui.row().classes("justify-center gap-2 q-mt-lg"):
             role = ui.toggle(
-                SIGNUP_ROLES,
-                value=SIGNUP_ROLES[0],
+                SIGNUP_ROLES_LIST,
+                value=SIGNUP_ROLES_LIST[0],
             )
 
         with ui.row().classes("justify-end gap-2 q-mt-lg"):

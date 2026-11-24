@@ -1,5 +1,5 @@
 from modules.endpoints.auth import login
-from modules.form_rules import email_validation_rules
+from modules.forms.auth_rules import email_validation_rules
 from nicegui import ui
 
 
@@ -16,7 +16,7 @@ def login_page(slot, redirected, redirected_to):
             password.value.strip(),
         )
 
-        # If login fails, notify the user why it failed using the feedback
+        # If login fails, notify the usmodal;er why it failed using the feedback
         # the backend sent. If not feedback revert to a generic failure message
         if response.status_code != 200:
             try:
