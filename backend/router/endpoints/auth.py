@@ -1,8 +1,9 @@
 from core.config import settings
 from core.database import get_db
-from core.jwt import generate_token, refresh_access_token, validate_token
+from core.exceptions import FeedbackError
+from core.jwt import generate_token, validate_token
 from core.security import get_current_user, hash_password, verify_password
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from schemas.api import Feedback, TokenOut, UserCreate, UserLogin
 from models.database import User, UserRole
 from sqlalchemy.exc import IntegrityError
@@ -27,33 +28,31 @@ def _set_refresh_token_cookie(response, refresh_token):
 
 
 @router.post("/register", response_model=Feedback, status_code=201)
-def Register(payload: UserCreate, response: Response, db: Session = Depends(get_db)):
-    print(f"DEBUG: received role = {payload.role!r}")
-    if db.query(User).filter(User.email == payload.email).first():
-        raise HTTPException(400, "Email already registered")
+def Register(payload: UserCreate, db: Session = Depends(get_db)):
+    if db.query(User).filter(User.username == payload.username).first():
+        raise FeedbackError("Username already registered")
 
     if payload.role not in AllowedRegistrationRoles:
-        raise HTTPException(400, "Invalid role")
+        raise FeedbackError("Invalid role")
 
     new_user = User(
         full_name=payload.full_name,
-        email=payload.email,
+        username=payload.username,
         hashed_password=hash_password(payload.password),
         role=payload.role,
     )
 
     # Write the user to the database, commit the data to the database
-    # and commit so no race condition with the unique fields happens
+    # so no race condition with the unique fields happens
     try:
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
-    except IntegrityError as e:
+    except IntegrityError:
         db.rollback()
-        print(f"Registration failed: {e.orig}")
-        raise HTTPException(400, "Registration failed")
+        raise FeedbackError("Error in registration")
 
-    return Feedback(status="ok", message="Account created successfully")
+    return Feedback(status="ok", message="Registration successful")
 
 
 @router.post("/login", response_model=TokenOut)
@@ -61,38 +60,30 @@ def Login(payload: UserLogin, response: Response, db: Session = Depends(get_db))
     # Verify that the user exists and has an active account
     user = (
         db.query(User)
-        .filter(User.email == payload.email, User.is_active == True)
+        .filter(User.username == payload.username, User.is_active == True)
         .first()
     )
 
     if not user or not verify_password(payload.password, user.hashed_password):
-        raise HTTPException(401, "Invalid credentials")
+        raise FeedbackError("Invalid credentials")
 
     # Get user data that will be part of the token
     claims = dict(user_id=user.id, full_name=user.full_name, role=user.role)
 
-    # Generate the access and refresh tokens with the user data
-    access_token = generate_token(
-        **claims,
-        token_type="access",
-    )
-
-    refresh_token = generate_token(
-        **claims,
-        token_type="refresh",
-    )
+    access_token = generate_token(**claims, token_type="access")
+    refresh_token = generate_token(**claims, token_type="refresh")
 
     _set_refresh_token_cookie(response=response, refresh_token=refresh_token)
 
     return TokenOut(token=access_token)
 
 
-# This is a check endpoint that the frontend uses
-# to verify token validity
+# Check endpoint that the frontend uses to verify token validity
 @router.get("/status", response_model=Feedback)
 def status(user: User | None = Depends(get_current_user)):
     if user is None:
-        raise HTTPException(status_code=401, detail="Not authenticated")
+        raise FeedbackError("Not authenticated", status_code=401)
+
     return Feedback(status="ok", message="Authenticated")
 
 
@@ -102,28 +93,25 @@ def refresh(
     response: Response,
     db: Session = Depends(get_db),
 ):
-    # Get the refresh token from the cookie
     refresh_token = request.cookies.get("refresh_token")
     if not refresh_token:
-        raise HTTPException(401, "Refresh token missing")
+        raise FeedbackError("Refresh token missing", status_code=401)
 
-    # Try to extract the data from the refresh token after it gets validated
     try:
         payload = validate_token(refresh_token, token_type="refresh")
     except Exception:
-        raise HTTPException(401, "Invalid or expired refresh token")
+        raise FeedbackError("Invalid refresh token", status_code=401)
 
     if not payload:
-        raise HTTPException(401, "Invalid or expired refresh token")
+        raise FeedbackError("Invalid refresh token", status_code=401)
 
     if settings.app_debug:
         print(payload)
 
-    # Check that the user id is valid
     user_id = int(payload["user_id"])
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
-        raise HTTPException(401, "User not found")
+        raise FeedbackError("Invalid user", status_code=401)
 
     # Get user data that will be part of the token
     claims = dict(user_id=user.id, full_name=user.full_name, role=user.role)
@@ -140,7 +128,6 @@ def refresh(
 def logout(
     response: Response,
     user: User | None = Depends(get_current_user),
-    db: Session = Depends(get_db),
 ):
     # Delete the server cookie with the refresh token
     response.delete_cookie(

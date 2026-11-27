@@ -1,5 +1,6 @@
 from core.config import settings
 from core.database import Base, SessionLocal, engine
+from core.exceptions import FeedbackError, feedback_error_handler
 from fastapi import FastAPI
 from router.loader import router
 
@@ -7,6 +8,7 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 app.include_router(router)
+app.add_exception_handler(FeedbackError, feedback_error_handler)
 
 
 @app.get("/api/health")

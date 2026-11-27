@@ -1,12 +1,22 @@
-from typing import Literal
-
+import enum
+from typing import Literal, Annotated
 from models.database import CourseEntryType, UserRole
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import (
+    BaseModel, 
+    ConfigDict, 
+    # EmailStr, 
+    Field, 
+    StringConstraints
+)
 
 
 # Generic model for feedback to the frontend
+class FeedbackStatus(str, enum.Enum):
+    ERROR = 'error'
+    OK = 'ok'
+
 class Feedback(BaseModel):
-    status: str
+    status: FeedbackStatus = FeedbackStatus.ERROR.value
     message: str
 
 
@@ -18,26 +28,27 @@ class TokenOut(BaseModel):
 
 # Received by the register form
 class UserCreate(BaseModel):
-    full_name: str
-    email: EmailStr
-    password: str = Field(min_length=8)
+    full_name: str = Field(min_length=8, max_length=255)
+    username: str = Field(min_length=8, max_length=255)
+    password: str = Field(min_length=8, max_length=255)
     role: UserRole = UserRole.STUDENT
 
 
 # Received by the login form
 class UserLogin(BaseModel):
-    email: EmailStr
+    #email: EmailStr
+    username: str = Field(min_length=8, max_length=255)
     password: str = Field(min_length=8)
 
-
-class CourseOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    name: str
-    description: str
+class CourseProperties(BaseModel):
+    name: Annotated[str, StringConstraints(min_length=3, max_length=255)]
+    description: Annotated[str, StringConstraints(min_length=3, max_length=255)]
     llm_enabled: bool = False
     restriction_status: CourseEntryType = CourseEntryType.OPEN
 
+class CourseOut(CourseProperties):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
 
 class CourseJoin(BaseModel):
     course_id: int

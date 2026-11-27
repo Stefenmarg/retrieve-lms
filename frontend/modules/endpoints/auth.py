@@ -2,25 +2,27 @@ from modules.api import clear_session, make_api_call
 from nicegui import app
 
 
-def register(full_name: str, email: str, password: str, role: str):
-    return make_api_call(
+def register(full_name: str, username: str, password: str, role: str):
+    responce = make_api_call(
         "POST",
         "/auth/register",
         {
             "full_name": full_name,
-            "email": email,
+            "username": username,
             "password": password,
             "role": role,
         },
     )
 
+    return responce
 
-def login(email: str, password: str):
+
+def login(username: str, password: str):
     response = make_api_call(
         "POST",
         "/auth/login",
         {
-            "email": email,
+            "username": username,
             "password": password,
         },
     )

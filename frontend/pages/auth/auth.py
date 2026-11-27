@@ -8,9 +8,6 @@ def auth_page(
 ):
     ui.page_title("Retrieve - Auth")
 
-    # No drawer items needed in this page
-    drawer_slot.clear()
-
     main_slot.clear()
     with main_slot:
         with ui.element("div"):

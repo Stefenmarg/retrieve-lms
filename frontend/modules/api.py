@@ -110,6 +110,9 @@ def get_token_payload(part: int = 1) -> dict:
     # contains the sub, iat as well as any other properties attached
     # Part 3 contains the verification signature of the JWT token
     token = app.storage.user.get("access_token")
+    if not token:
+        return None
+        
     token_parts = token.split(".")
 
     if len(token_parts) != 3:

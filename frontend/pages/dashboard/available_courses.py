@@ -1,5 +1,10 @@
 from modules.endpoints.courses import join_course_by_id, list_available
 from nicegui import ui
+from modules.uilib import announce
+
+def handle_join(course, message):
+    response = join_course_by_id(int(course["id"]), message=message)
+    announce(response)
 
 
 def join_course(course: dict):
@@ -22,20 +27,13 @@ def join_course(course: dict):
                 label="Your request reason",
                 placeholder="Your message",
             )
+            
             message = join_message.value
 
         with ui.row():
             ui.button(
                 "Join",
-                on_click=lambda: (
-                    join_course_by_id(
-                        int(
-                            course["id"],
-                        ),
-                        message=message,
-                    ),
-                    dialog.close(),
-                ),
+                on_click=lambda: (handle_join(course, message), dialog.close()),
             )
 
             ui.button("Cancel", on_click=dialog.close).props("flat")

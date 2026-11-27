@@ -60,9 +60,9 @@ def require_role(required_role: str):
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-        # Wildcard so any authenticated user is allowed
-        # to access that endpoint
-        if required_role.lower() == "*":
+        # Wildcard so any authenticated user or an admin
+        # is allowed to access that endpoint
+        if required_role.lower() == "*" or user.role.lower() == "admin":
             return user
 
         # Check if it is the role needed

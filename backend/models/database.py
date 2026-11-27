@@ -44,7 +44,10 @@ class User(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(255))
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    # Email was removed in favour of username only login and registration
+    # since in the questionnaire we mention only needing username and password
+    # email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    username: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     hashed_password: Mapped[str] = mapped_column(String(255))
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -152,7 +155,7 @@ class Member(Base, CreatedAtMixin):
 
     __table_args__ = (
         UniqueConstraint("user_id", "course_id", name="uq_members_user_course"),
-        UniqueConstraint("user_id", "user_role", name="uq_members_user_role"),
+        UniqueConstraint("user_id", "course_id", "user_role", name="uq_members_user_role"),
         Index("ix_members_user_id_role_course_id", "user_id", "user_role", "course_id"),
     )
 

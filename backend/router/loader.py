@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from router.endpoints.auth import router as auth_router
-from router.endpoints.courses import router as course_router
+from router.endpoints.course import router as course_router
 
 router = APIRouter(prefix="/api/v1")
 

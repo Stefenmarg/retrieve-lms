@@ -2,17 +2,16 @@ from nicegui import ui
 
 from modules.data import COURSE_JOIN_TYPES, COURSE_LLM_TYPES
 from modules.forms.course_create_rules import field_validation_rules
+from modules.endpoints.courses import create_course as create_course_api
+from modules.uilib import announce
 
 def create_course():
     def try_create():
         valid = all([name.validate(), description.validate()])
         if not valid:
             return
-        ui.notify(
-            f"Created '{name.value}' "
-            f"(join: {restriction_status.value}, LLM: {llm_enabled.value})"
-        )
-        # TODO: call your create endpoint here
+        response = create_course_api(name.value, description.value, restriction_status.value, llm_enabled.value)
+        announce(response)
 
     with ui.card().classes("w-full max-w-xl gap-4"):
         ui.label("Create a course").classes("text-xl self-center")

@@ -1,12 +1,12 @@
 from modules.config import settings
 from modules.endpoints.auth import login, register
 from modules.forms.auth_rules import (
-    email_validation_rules,
     full_name_validation_rules,
     password_validation_rules,
 )
 from nicegui import ui
 from modules.data import SIGNUP_ROLES, SIGNUP_ROLES_DEMO
+from modules.uilib import announce
 
 def register_page(slot, redirected, redirected_to):
     # The allowed register roles, if the platform is
@@ -21,7 +21,7 @@ def register_page(slot, redirected, redirected_to):
         # Validate form content
         fields_valid = [
             full_name.validate(),
-            email.validate(),
+            username.validate(),
             password.validate(),
             verification_password.validate(),
         ]
@@ -36,39 +36,19 @@ def register_page(slot, redirected, redirected_to):
         # Send registration request
         response = register(
             full_name.value.strip(),
-            email.value.strip(),
+            username.value.strip(),
             password.value.strip(),
             role.value,
         )
 
-        # If account was not created, notify the user why it failed using the feedback
-        # the backend backend sent. If not feedback revert to a generic failure message
-        if response.status_code != 201:
-            try:
-                detail = response.json().get("detail", "Registration failed")
-            except ValueError:
-                detail = f"Registration failed ({response.status_code})"
-
-            ui.notify(detail, color="negative")
-            return
-
-        ui.notify("Registered successfully")
+        announce(response)
 
         # Now that the account was created, send login request
         response = login(
-            email.value,
+            username.value,
             password.value,
         )
-        # If login fails, notify the user why it failed using the feedback
-        # the backend sent. If not feedback revert to a generic failure message
-        if response.status_code != 200:
-            try:
-                detail = response.json().get("detail", "Registration failed")
-            except ValueError:
-                detail = f"Registration failed ({response.status_code})"
-
-            ui.notify(detail, color="negative")
-            return
+        announce(response)
 
         # Navigate to the page the user originally wanted to access
         if redirected:
@@ -88,12 +68,12 @@ def register_page(slot, redirected, redirected_to):
                     placeholder="Your full name", validation=full_name_validation_rules
                 )
                 .props("autofocus")
-                .on("keydown.enter", lambda: email.run_method("focus"))
+                .on("keydown.enter", lambda: username.run_method("focus"))
                 .classes("w-full")
             )
 
-            email = (
-                ui.input(placeholder="Your email", validation=email_validation_rules)
+            username = (
+                ui.input(placeholder="Your username", validation=full_name_validation_rules)
                 .props("autofocus")
                 .on("keydown.enter", lambda: password.run_method("focus"))
                 .classes("w-full")

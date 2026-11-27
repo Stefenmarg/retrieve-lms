@@ -6,7 +6,9 @@ from pages.auth.auth import auth_page
 from pages.course.course import course_page
 from pages.dashboard.dashboard import dashboard_page
 from pages.home import main_page
-
+from modules.endpoints.auth import logout
+from modules.uilib import announce
+from modules.api import get_token_payload
 
 def root():
     with (
@@ -14,9 +16,17 @@ def root():
         .classes("items-center justify-between")
         .style("background-color: #2E2F2F")
     ):
-        ui.label(f"{settings.app_name}")
         ui.button(on_click=lambda: left_drawer.toggle(), icon="menu")
+        ui.label(f"{settings.app_name}")
 
+        logged_in = get_token_payload() is not None
+
+        with ui.dropdown_button('Settings', icon='settings', auto_close=True):
+            if not logged_in:
+                ui.item('Login', on_click=lambda: ui.navigate.to('/dashboard'))
+            if logged_in:
+                ui.item('Logout', on_click=lambda: (announce(logout()), ui.navigate.to('/')))
+            
     with ui.left_drawer(fixed=True, top_corner=True, bottom_corner=True) as left_drawer:
         ui.label("Navigation menu")
         

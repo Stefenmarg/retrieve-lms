@@ -1,18 +1,18 @@
 from modules.endpoints.auth import login
-from modules.forms.auth_rules import email_validation_rules
+from modules.forms.auth_rules import full_name_validation_rules
 from nicegui import ui
 
 
 def login_page(slot, redirected, redirected_to):
     def try_login():
         # Validate form content
-        fields_valid = [email.validate()]
+        fields_valid = [username.validate()]
         if not all(fields_valid):
             return
 
         # Send login request
         response = login(
-            email.value.strip(),
+            username.value.strip(),
             password.value.strip(),
         )
 
@@ -42,8 +42,8 @@ def login_page(slot, redirected, redirected_to):
 
         # The login form
         with ui.column().classes("w-full"):
-            email = (
-                ui.input(placeholder="Your email", validation=email_validation_rules)
+            username = (
+                ui.input(placeholder="Your username", validation=full_name_validation_rules)
                 .props("autofocus")
                 .on("keydown.enter", lambda: password.run_method("focus"))
                 .classes("w-full")

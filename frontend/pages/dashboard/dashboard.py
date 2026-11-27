@@ -6,6 +6,8 @@ from nicegui import ui
 from pages.dashboard.available_courses import available_courses
 from pages.dashboard.joined_courses import joined_courses
 from pages.dashboard.managerial.create_course import create_course
+from modules.uilib import announce
+
 course_columns = [
     {"name": "name", "label": "Course name", "field": "name", "sortable": True},
     {
@@ -30,7 +32,7 @@ def dashboard_page(drawer_slot, main_slot):
     main_slot.clear()
 
     with main_slot:
-        ui.label(f"Welcome, {get_token_payload()['full_name']}!")
+        ui.label(f"Welcome, {get_token_payload()['full_name']}!").classes("text-2xl font-large")
 
         with ui.tabs().classes("w-full") as tabs:
             joined_tab = ui.tab("joined", label="Courses Joined", icon="auto_stories")
