@@ -112,7 +112,7 @@ def get_token_payload(part: int = 1) -> dict:
     token = app.storage.user.get("access_token")
     if not token:
         return None
-        
+
     token_parts = token.split(".")
 
     if len(token_parts) != 3:

@@ -43,7 +43,9 @@ def login_page(slot, redirected, redirected_to):
         # The login form
         with ui.column().classes("w-full"):
             username = (
-                ui.input(placeholder="Your username", validation=full_name_validation_rules)
+                ui.input(
+                    placeholder="Your username", validation=full_name_validation_rules
+                )
                 .props("autofocus")
                 .on("keydown.enter", lambda: password.run_method("focus"))
                 .classes("w-full")

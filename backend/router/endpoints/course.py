@@ -2,8 +2,15 @@ from core.database import get_db
 from core.exceptions import FeedbackError
 from core.security import require_role
 from fastapi import APIRouter, Depends, Response
-from models.database import Course, CourseEntryType, Member, MemberRequests, User, MemberRole
-from schemas.api import CourseJoin, CourseOut, Feedback, CourseProperties
+from models.database import (
+    Course,
+    CourseEntryType,
+    Member,
+    MemberRequests,
+    MemberRole,
+    User,
+)
+from schemas.api import CourseInfo, CourseJoin, CourseOut, CourseProperties, Feedback
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -38,6 +45,32 @@ def list_courses_joined(
     return db_user.courses_joined
 
 
+@router.get("/info/{course_id}", response_model=CourseInfo, status_code=200)
+def get_course_info(
+    course_id: int,
+    user: User = Depends(require_role("*")),
+    db: Session = Depends(get_db),
+):
+    result = (
+        db.query(
+            Course,
+            User.full_name.label("full_name"),
+            User.username.label("username"),
+        )
+        .join(User, Course.owner_id == User.id)
+        .filter(Course.id == course_id)
+        .first()
+    )
+
+    course, full_name, username = result
+
+    return CourseInfo(
+        **CourseOut.model_validate(course).model_dump(),
+        full_name=full_name,
+        username=username,
+    )
+
+
 @router.post("/join", response_model=Feedback, status_code=200)
 def join_course(
     payload: CourseJoin,
@@ -47,6 +80,7 @@ def join_course(
 ):
     # Get the course ID and verify that the course exists
     db_course = db.get(Course, payload.course_id)
+
     if db_course is None:
         raise FeedbackError("Course not found", status_code=404)
 
@@ -69,7 +103,9 @@ def join_course(
             raise FeedbackError("You have already requested to join this course")
 
         response.status_code = 201
-        return Feedback(status="ok", message="Submitted course join request successfully")
+        return Feedback(
+            status="ok", message="Submitted course join request successfully"
+        )
 
     # If the execution reaches here, it means that this is an open course
     # so get the user's joined courses and make sure the user hasn't joined
@@ -92,7 +128,7 @@ def join_course(
     return Feedback(status="ok", message="You have joined this course successfully")
 
 
-@router.post("/create", response_model=Feedback, status_code=201)
+@router.post("/create", response_model=CourseOut, status_code=201)
 def create_course(
     payload: CourseProperties,
     user: User = Depends(require_role("teacher")),
@@ -113,10 +149,14 @@ def create_course(
         db.add(new_course)
         db.flush()
 
-        db.add(Member(user_id=user.id, course_id=new_course.id, user_role=MemberRole.TEACHER))
+        db.add(
+            Member(
+                user_id=user.id, course_id=new_course.id, user_role=MemberRole.TEACHER
+            )
+        )
         db.commit()
     except IntegrityError:
         db.rollback()
         raise FeedbackError("Failed to create a course")
 
-    return Feedback(status="ok", message="Course created successfully")
+    return new_course

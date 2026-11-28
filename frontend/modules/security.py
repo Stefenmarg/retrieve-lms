@@ -2,8 +2,8 @@ import functools
 from urllib.parse import quote
 
 from modules.endpoints.auth import get_status
-from nicegui import ui
 from modules.uilib import announce
+from nicegui import ui
 
 
 # This is a decorator that gets used when defining a protected route.
@@ -19,7 +19,7 @@ def needs_authentication(path: str):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             response = get_status()
-            announce(response)
+            announce(response, notify_success=False)
             if response.status_code != 200:
                 redirected_to = quote(path, safe="")
                 ui.navigate.to(f"/auth?redirected=true&redirected_to={redirected_to}")

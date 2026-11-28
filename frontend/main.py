@@ -1,14 +1,15 @@
 from functools import partial
 
+from modules.api import get_token_payload
 from modules.config import settings
+from modules.endpoints.auth import logout
+from modules.uilib import announce
 from nicegui import app, ui
 from pages.auth.auth import auth_page
 from pages.course.course import course_page
 from pages.dashboard.dashboard import dashboard_page
 from pages.home import main_page
-from modules.endpoints.auth import logout
-from modules.uilib import announce
-from modules.api import get_token_payload
+
 
 def root():
     with (
@@ -17,40 +18,61 @@ def root():
         .style("background-color: #2E2F2F")
     ):
         ui.button(on_click=lambda: left_drawer.toggle(), icon="menu")
-        ui.label(f"{settings.app_name}")
+        ui.link(settings.app_name, "/").style(
+            "text-decoration: none; color: inherit; "
+        ).classes("text-xl no-underline")
 
         logged_in = get_token_payload() is not None
 
-        with ui.dropdown_button('Settings', icon='settings', auto_close=True):
+        with ui.dropdown_button("Settings", icon="settings", auto_close=True):
             if not logged_in:
-                ui.item('Login', on_click=lambda: ui.navigate.to('/dashboard'))
+                ui.item("Login", on_click=lambda: ui.navigate.to("/dashboard"))
             if logged_in:
-                ui.item('Logout', on_click=lambda: (announce(logout()), ui.navigate.to('/')))
-            
+                ui.item(
+                    "Logout", on_click=lambda: (announce(logout()), ui.navigate.to("/"))
+                )
+
     with ui.left_drawer(fixed=True, top_corner=True, bottom_corner=True) as left_drawer:
-        ui.label("Navigation menu")
-        
+        ui.label("Navigation").style("text-decoration: none; color: inherit; ").classes(
+            "text-xl no-underline"
+        )
+
         # Dynamic navigation menu with constant links and per-page links support
         ui.separator()
-        drawer_slot = ui.expansion('Links', icon='home', group="group", value=True).classes('w-full')
+        drawer_slot = ui.expansion(
+            "Links", icon="home", group="group", value=True
+        ).classes("w-full")
         with drawer_slot:
-            ui.link("Home", "/")
-            ui.link("Dashboard", "/dashboard")
+            ui.link("Home", "/").classes("no-underline")
+            ui.link("Dashboard", "/dashboard").classes("no-underline")
 
-        # Static navigation menu with helpful links
         ui.separator()
-        with ui.expansion('Important links', icon='link', group="group").classes('w-full'):
-            ui.link("GitLab Repo", "https://gitlab.com/stefenmarg/retrieve-lms")
-            ui.link("GitHub Mirror", "https://github.com/Stefenmarg/retrieve-lms")
-            ui.link("NiceGUI", "https://nicegui.io/")
+
+        course_slot = ui.expansion("Course links", icon="book", group="group").classes(
+            "w-full"
+        )
+
+        course_slot.set_visibility(len(course_slot.default_slot.children) > 0)
+
+        ui.separator().set_visibility(len(course_slot.default_slot.children) > 0)
+        # Static navigation with important links for the development
+        with ui.expansion("Important links", icon="link", group="group").classes(
+            "w-full"
+        ):
             ui.link(
-                "Material Icons", "https://fonts.google.com/icons?icon.set=Material+Icons"
-            )
+                "GitLab Repo", "https://gitlab.com/stefenmarg/retrieve-lms"
+            ).classes("no-underline")
+            ui.link(
+                "GitHub Mirror", "https://github.com/Stefenmarg/retrieve-lms"
+            ).classes("no-underline")
+            ui.link("NiceGUI", "https://nicegui.io/").classes("no-underline")
+            ui.link(
+                "Material Icons",
+                "https://fonts.google.com/icons?icon.set=Material+Icons",
+            ).classes("no-underline")
 
     # Slot where content is set by child page
-    main_slot = ui.column().classes(
-        "w-full items-center justify-center gap-2"
-    )
+    main_slot = ui.column().classes("w-full items-center justify-center gap-2")
 
     # URL Based routing for page access
     ui.sub_pages(
@@ -58,15 +80,15 @@ def root():
             "/": partial(main_page, drawer_slot, main_slot),
             "/auth": partial(auth_page, drawer_slot, main_slot),
             "/dashboard": partial(dashboard_page, drawer_slot, main_slot),
-            "/course/{course_id}": partial(course_page, drawer_slot, main_slot),
+            "/course/{course_id}": partial(course_page, course_slot, main_slot),
         },
         show_404=True,
     )
 
-    with ui.footer().style("background-color: #2E2F2F"):
+    with ui.footer(fixed=False).style("background-color: #2E2F2F"):
         with ui.row().classes("w-full justify-center gap-20"):
-            ui.label("This platform is still in the Alpha phase.").classes(
-                "text-xl font-large"
+            ui.label("This is a prototype platform and it may produce errors.").classes(
+                "text-xl"
             )
 
 

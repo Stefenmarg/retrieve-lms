@@ -1,21 +1,21 @@
 from modules.config import settings
+from modules.uilib import SIGNUP_ROLES, SIGNUP_ROLES_DEMO
 from modules.endpoints.auth import login, register
 from modules.forms.auth_rules import (
     full_name_validation_rules,
     password_validation_rules,
 )
-from nicegui import ui
-from modules.data import SIGNUP_ROLES, SIGNUP_ROLES_DEMO
 from modules.uilib import announce
+from nicegui import ui
+
 
 def register_page(slot, redirected, redirected_to):
     # The allowed register roles, if the platform is
     # in demo mode allow admin account creation
     if settings.app_demo:
         SIGNUP_ROLES_LIST = SIGNUP_ROLES
-    else: 
+    else:
         SIGNUP_ROLES_LIST = SIGNUP_ROLES_DEMO
-
 
     def try_register():
         # Validate form content
@@ -73,7 +73,9 @@ def register_page(slot, redirected, redirected_to):
             )
 
             username = (
-                ui.input(placeholder="Your username", validation=full_name_validation_rules)
+                ui.input(
+                    placeholder="Your username", validation=full_name_validation_rules
+                )
                 .props("autofocus")
                 .on("keydown.enter", lambda: password.run_method("focus"))
                 .classes("w-full")

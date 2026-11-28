@@ -1,6 +1,7 @@
 from modules.endpoints.courses import join_course_by_id, list_available
-from nicegui import ui
 from modules.uilib import announce
+from nicegui import ui
+
 
 def handle_join(course, message):
     response = join_course_by_id(int(course["id"]), message=message)
@@ -27,7 +28,7 @@ def join_course(course: dict):
                 label="Your request reason",
                 placeholder="Your message",
             )
-            
+
             message = join_message.value
 
         with ui.row():
