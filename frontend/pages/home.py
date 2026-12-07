@@ -11,7 +11,7 @@ carousel_images = [
 def main_page(drawer_slot, main_slot):
     ui.page_title("Retrieve - Home")
 
-    #with drawer_slot:
+    # with drawer_slot:
     #    ui.separator()
     #    ui.label("Home label")
 

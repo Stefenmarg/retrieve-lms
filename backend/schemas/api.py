@@ -64,3 +64,9 @@ class CourseInfo(CourseOut):
 class CourseJoin(BaseModel):
     course_id: int
     message: str | None = None
+
+
+class CourseJoinOut(BaseModel):
+    full_name: str
+    username: str
+    message: str | None = "None provided"

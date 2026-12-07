@@ -46,7 +46,8 @@ def join_course_by_id(course_id: int, message: str | None = None):
         },
     )
 
-    if response.status_code != 201:
-        return None
-
     return response
+
+
+def get_course_requests(course_id: int):
+    return make_api_call("GET", f"/course/requests/{course_id}")

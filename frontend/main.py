@@ -1,4 +1,4 @@
-from functools import partial
+from functools import partial, wraps
 
 from modules.api import get_token_payload
 from modules.config import settings
@@ -7,6 +7,10 @@ from modules.uilib import announce
 from nicegui import app, ui
 from pages.auth.auth import auth_page
 from pages.course.course import course_page
+from pages.course.files import course_files_page
+from pages.course.flashcards import course_flashcards_page
+from pages.course.quizzes import course_quizzes_page
+from pages.course.requests import course_requests_page
 from pages.dashboard.dashboard import dashboard_page
 from pages.home import main_page
 
@@ -37,24 +41,24 @@ def root():
             "text-xl no-underline"
         )
 
-        # Dynamic navigation menu with constant links and per-page links support
         ui.separator()
+
+        course_nav_slot = ui.column().classes("w-full")
+
+        ui.separator().bind_visibility_from(
+            course_nav_slot.default_slot, "children", backward=bool
+        )
+
         drawer_slot = ui.expansion(
             "Links", icon="home", group="group", value=True
         ).classes("w-full")
+
         with drawer_slot:
             ui.link("Home", "/").classes("no-underline")
             ui.link("Dashboard", "/dashboard").classes("no-underline")
 
         ui.separator()
 
-        course_slot = ui.expansion("Course links", icon="book", group="group").classes(
-            "w-full"
-        )
-
-        course_slot.set_visibility(len(course_slot.default_slot.children) > 0)
-
-        ui.separator().set_visibility(len(course_slot.default_slot.children) > 0)
         # Static navigation with important links for the development
         with ui.expansion("Important links", icon="link", group="group").classes(
             "w-full"
@@ -74,13 +78,35 @@ def root():
     # Slot where content is set by child page
     main_slot = ui.column().classes("w-full items-center justify-center gap-2")
 
+    def clears_course_nav(page):
+        @wraps(page)
+        def wrapper(*args, **kwargs):
+            course_nav_slot.clear()
+            return page(*args, **kwargs)
+
+        return wrapper
+
     # URL Based routing for page access
     ui.sub_pages(
         {
-            "/": partial(main_page, drawer_slot, main_slot),
-            "/auth": partial(auth_page, drawer_slot, main_slot),
-            "/dashboard": partial(dashboard_page, drawer_slot, main_slot),
-            "/course/{course_id}": partial(course_page, course_slot, main_slot),
+            "/": clears_course_nav(partial(main_page, drawer_slot, main_slot)),
+            "/auth": clears_course_nav(partial(auth_page, drawer_slot, main_slot)),
+            "/dashboard": clears_course_nav(
+                partial(dashboard_page, drawer_slot, main_slot)
+            ),
+            "/course/{course_id}": partial(course_page, main_slot, course_nav_slot),
+            "/course/{course_id}/files": partial(
+                course_files_page, main_slot, course_nav_slot
+            ),
+            "/course/{course_id}/quizzes": partial(
+                course_quizzes_page, main_slot, course_nav_slot
+            ),
+            "/course/{course_id}/flashcards": partial(
+                course_flashcards_page, main_slot, course_nav_slot
+            ),
+            "/course/{course_id}/requests": partial(
+                course_requests_page, main_slot, course_nav_slot
+            ),
         },
         show_404=True,
     )

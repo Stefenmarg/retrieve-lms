@@ -1,5 +1,7 @@
 # Documentation and other files
 docs/
+deployment/
+.env
 
 # Virtual environment files
 **/.venv/
