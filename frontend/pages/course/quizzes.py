@@ -6,8 +6,8 @@ from nicegui import ui
 
 
 @needs_authentication("/dashboard")
-def course_quizzes_page(main_slot, nav_slot, course_id: int):
-    response = get_course_info(course_id)
+async def course_quizzes_page(main_slot, nav_slot, course_id: int):
+    response = await get_course_info(course_id)
 
     if not response.is_success:
         nav_slot.clear()

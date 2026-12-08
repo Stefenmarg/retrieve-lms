@@ -13,7 +13,7 @@ Base.metadata.create_all(bind=engine)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Execution at backend startup
-    ensure_bucket_exists()
+    # ensure_bucket_exists()
     yield
     # Execution at backend shutdown
 

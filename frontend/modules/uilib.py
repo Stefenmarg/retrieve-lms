@@ -8,9 +8,38 @@ COURSE_CREATE_ALLOW = ["teacher", "admin"]
 COURSE_JOIN_TYPES = ["closed", "request", "open"]
 COURSE_LLM_TYPES = ["disabled", "enabled"]
 
-
 SIGNUP_ROLES = ["student", "teacher"]
 SIGNUP_ROLES_DEMO = ["student", "teacher", "admin"]
+
+PAGINATION_SIZE = 7
+
+COURSE_COLUMNS = [
+    {"name": "name", "label": "Course name", "field": "name", "sortable": True},
+    {
+        "name": "description",
+        "label": "Course description",
+        "field": "description",
+        "sortable": False,
+    },
+    {
+        "name": "restriction_status",
+        "label": "Join type",
+        "field": "restriction_status",
+        "sortable": False,
+    },
+]
+
+REQUESTS_COLUMNS = [
+    {"name": "id", "label": "User ID", "field": "id", "sortable": False},
+    {"name": "full_name", "label": "Full Name", "field": "full_name", "sortable": True},
+    {
+        "name": "message",
+        "label": "Request Message",
+        "field": "message",
+        "sortable": False,
+    },
+    {"name": "actions", "label": "Actions", "field": "actions", "align": "center"},
+]
 
 
 def announce(response: httpx.Response, notify_success: bool = True):

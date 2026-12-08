@@ -1,18 +1,19 @@
 from modules.endpoints.courses import list_joined
+from modules.uilib import COURSE_COLUMNS, PAGINATION_SIZE
 from nicegui import ui
 
 
-def joined_courses(slot, course_columns, pagination_size: int = 5):
+async def joined_courses(slot):
     with slot:
-        courses = list_joined()
+        courses = await list_joined() or []
 
         ui.label("Courses you have joined").classes("text-xl mt-2")
 
         table = ui.table(
-            columns=course_columns,
+            columns=COURSE_COLUMNS,
             rows=courses,
             row_key="name",
-            pagination=pagination_size,
+            pagination=PAGINATION_SIZE,
         ).classes("w-full")
 
         table.on("rowClick", lambda e: ui.navigate.to(f"/course/{e.args[1]['id']}"))

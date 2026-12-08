@@ -1,3 +1,4 @@
+import inspect
 from functools import partial, wraps
 
 from modules.api import get_token_payload
@@ -15,6 +16,15 @@ from pages.dashboard.dashboard import dashboard_page
 from pages.home import main_page
 
 
+# Since lamda functions cannot be awaited
+# a new do_logout was implemented in order
+# to accomodate with the new await needed
+# from the API due to the new httpx client
+async def do_logout():
+    announce(await logout())
+    ui.navigate.to("/")
+
+
 def root():
     with (
         ui.header(elevated=True)
@@ -22,6 +32,7 @@ def root():
         .style("background-color: #2E2F2F")
     ):
         ui.button(on_click=lambda: left_drawer.toggle(), icon="menu")
+
         ui.link(settings.app_name, "/").style(
             "text-decoration: none; color: inherit; "
         ).classes("text-xl no-underline")
@@ -32,9 +43,7 @@ def root():
             if not logged_in:
                 ui.item("Login", on_click=lambda: ui.navigate.to("/dashboard"))
             if logged_in:
-                ui.item(
-                    "Logout", on_click=lambda: (announce(logout()), ui.navigate.to("/"))
-                )
+                ui.item("Logout", on_click=do_logout)
 
     with ui.left_drawer(fixed=True, top_corner=True, bottom_corner=True) as left_drawer:
         ui.label("Navigation").style("text-decoration: none; color: inherit; ").classes(
@@ -80,9 +89,12 @@ def root():
 
     def clears_course_nav(page):
         @wraps(page)
-        def wrapper(*args, **kwargs):
+        async def wrapper(*args, **kwargs):
             course_nav_slot.clear()
-            return page(*args, **kwargs)
+            result = page(*args, **kwargs)
+            if inspect.isawaitable(result):
+                result = await result
+            return result
 
         return wrapper
 

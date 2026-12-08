@@ -1,11 +1,11 @@
 from modules.config import settings
-from modules.uilib import SIGNUP_ROLES, SIGNUP_ROLES_DEMO
 from modules.endpoints.auth import login, register
 from modules.forms.auth_rules import (
     full_name_validation_rules,
     password_validation_rules,
+    username_validation_rules,
 )
-from modules.uilib import announce
+from modules.uilib import SIGNUP_ROLES, SIGNUP_ROLES_DEMO, announce
 from nicegui import ui
 
 
@@ -13,11 +13,11 @@ def register_page(slot, redirected, redirected_to):
     # The allowed register roles, if the platform is
     # in demo mode allow admin account creation
     if settings.app_demo:
-        SIGNUP_ROLES_LIST = SIGNUP_ROLES
-    else:
         SIGNUP_ROLES_LIST = SIGNUP_ROLES_DEMO
+    else:
+        SIGNUP_ROLES_LIST = SIGNUP_ROLES
 
-    def try_register():
+    async def try_register():
         # Validate form content
         fields_valid = [
             full_name.validate(),
@@ -34,24 +34,30 @@ def register_page(slot, redirected, redirected_to):
             return
 
         # Send registration request
-        response = register(
+        response = await register(
             full_name.value.strip(),
             username.value.strip(),
-            password.value.strip(),
+            password.value,
             role.value,
         )
 
         announce(response)
+        if not response.is_success:
+            return
 
         # Now that the account was created, send login request
-        response = login(
-            username.value,
+        response = await login(
+            username.value.strip(),
             password.value,
         )
         announce(response)
 
         # Navigate to the page the user originally wanted to access
-        if redirected:
+        if (
+            redirected
+            and redirected_to.startswith("/")
+            and not redirected_to.startswith("//")
+        ):
             ui.navigate.to(redirected_to)
             return
 
@@ -74,7 +80,7 @@ def register_page(slot, redirected, redirected_to):
 
             username = (
                 ui.input(
-                    placeholder="Your username", validation=full_name_validation_rules
+                    placeholder="Your username", validation=username_validation_rules
                 )
                 .props("autofocus")
                 .on("keydown.enter", lambda: password.run_method("focus"))

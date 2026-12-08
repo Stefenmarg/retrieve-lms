@@ -48,3 +48,9 @@ full_name_validation_rules = {
     "Too short (min 3 characterss)": lambda v: len(v) >= 3,
     "Too long (max 255 characterss)": lambda v: len(v) <= 255,
 }
+
+username_validation_rules = {
+    "Username is required": lambda v: len(v.strip()) > 0,
+    "No spaces allowed": has_no_spaces,
+    "Username is too long": has_reasonable_length,
+}
