@@ -1,25 +1,27 @@
-import modules.api as api
 from modules.config import settings
-from modules.form_rules import (
-    email_validation_rules,
+from modules.endpoints.auth import login, register
+from modules.forms.auth_rules import (
     full_name_validation_rules,
     password_validation_rules,
+    username_validation_rules,
 )
+from modules.uilib import SIGNUP_ROLES, SIGNUP_ROLES_DEMO, announce
 from nicegui import ui
 
 
 def register_page(slot, redirected, redirected_to):
     # The allowed register roles, if the platform is
     # in demo mode allow admin account creation
-    SIGNUP_ROLES = ["student", "teacher"]
     if settings.app_demo:
-        SIGNUP_ROLES.append("admin")
+        SIGNUP_ROLES_LIST = SIGNUP_ROLES_DEMO
+    else:
+        SIGNUP_ROLES_LIST = SIGNUP_ROLES
 
-    def try_register():
+    async def try_register():
         # Validate form content
         fields_valid = [
             full_name.validate(),
-            email.validate(),
+            username.validate(),
             password.validate(),
             verification_password.validate(),
         ]
@@ -32,41 +34,30 @@ def register_page(slot, redirected, redirected_to):
             return
 
         # Send registration request
-        response = api.register(
-            full_name.value, email.value, password.value, role.value
+        response = await register(
+            full_name.value.strip(),
+            username.value.strip(),
+            password.value,
+            role.value,
         )
 
-        # If account was not created, notify the user why it failed using the feedback
-        # the backend backend sent. If not feedback revert to a generic failure message
-        if response.status_code != 201:
-            try:
-                detail = response.json().get("detail", "Registration failed")
-            except ValueError:
-                detail = f"Registration failed ({response.status_code})"
-
-            ui.notify(detail, color="negative")
+        announce(response)
+        if not response.is_success:
             return
-
-        ui.notify("Registered successfully")
 
         # Now that the account was created, send login request
-        response = api.login(
-            email.value,
+        response = await login(
+            username.value.strip(),
             password.value,
         )
-        # If login fails, notify the user why it failed using the feedback
-        # the backend sent. If not feedback revert to a generic failure message
-        if response.status_code != 200:
-            try:
-                detail = response.json().get("detail", "Registration failed")
-            except ValueError:
-                detail = f"Registration failed ({response.status_code})"
-
-            ui.notify(detail, color="negative")
-            return
+        announce(response)
 
         # Navigate to the page the user originally wanted to access
-        if redirected:
+        if (
+            redirected
+            and redirected_to.startswith("/")
+            and not redirected_to.startswith("//")
+        ):
             ui.navigate.to(redirected_to)
             return
 
@@ -83,12 +74,14 @@ def register_page(slot, redirected, redirected_to):
                     placeholder="Your full name", validation=full_name_validation_rules
                 )
                 .props("autofocus")
-                .on("keydown.enter", lambda: email.run_method("focus"))
+                .on("keydown.enter", lambda: username.run_method("focus"))
                 .classes("w-full")
             )
 
-            email = (
-                ui.input(placeholder="Your email", validation=email_validation_rules)
+            username = (
+                ui.input(
+                    placeholder="Your username", validation=username_validation_rules
+                )
                 .props("autofocus")
                 .on("keydown.enter", lambda: password.run_method("focus"))
                 .classes("w-full")
@@ -118,8 +111,8 @@ def register_page(slot, redirected, redirected_to):
 
         with ui.row().classes("justify-center gap-2 q-mt-lg"):
             role = ui.toggle(
-                SIGNUP_ROLES,
-                value=SIGNUP_ROLES[0],
+                SIGNUP_ROLES_LIST,
+                value=SIGNUP_ROLES_LIST[0],
             )
 
         with ui.row().classes("justify-end gap-2 q-mt-lg"):

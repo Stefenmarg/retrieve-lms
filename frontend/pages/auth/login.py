@@ -1,18 +1,24 @@
-import modules.api as api
-from modules.form_rules import email_validation_rules
+from modules.endpoints.auth import login
+from modules.forms.auth_rules import (
+    password_validation_rules,
+    username_validation_rules,
+)
 from nicegui import ui
 
 
 def login_page(slot, redirected, redirected_to):
-    def try_login():
+    async def try_login():
         # Validate form content
-        fields_valid = [email.validate()]
+        fields_valid = [
+            username.validate(),
+            password.validate(),
+        ]
         if not all(fields_valid):
             return
 
         # Send login request
-        response = api.login(
-            email.value,
+        response = await login(
+            username.value.strip(),
             password.value,
         )
 
@@ -22,7 +28,7 @@ def login_page(slot, redirected, redirected_to):
             try:
                 detail = response.json().get("detail", "Login failed")
             except ValueError:
-                detail = f"Registration failed ({response.status_code})"
+                detail = f"Login failed ({response.status_code})"
 
             ui.notify(detail, color="negative")
             return
@@ -30,7 +36,11 @@ def login_page(slot, redirected, redirected_to):
         ui.notify("Logged in successfully")
 
         # Navigate to the page the user originally wanted to access
-        if redirected:
+        if (
+            redirected
+            and redirected_to.startswith("/")
+            and not redirected_to.startswith("//")
+        ):
             ui.navigate.to(redirected_to)
             return
 
@@ -42,8 +52,10 @@ def login_page(slot, redirected, redirected_to):
 
         # The login form
         with ui.column().classes("w-full"):
-            email = (
-                ui.input(placeholder="Your email", validation=email_validation_rules)
+            username = (
+                ui.input(
+                    placeholder="Your username", validation=username_validation_rules
+                )
                 .props("autofocus")
                 .on("keydown.enter", lambda: password.run_method("focus"))
                 .classes("w-full")
@@ -54,6 +66,7 @@ def login_page(slot, redirected, redirected_to):
                     placeholder="Enter password",
                     password=True,
                     password_toggle_button=True,
+                    validation=password_validation_rules,
                 )
                 .on("keydown.enter", try_login)
                 .classes("w-full")

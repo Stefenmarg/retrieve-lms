@@ -1,6 +1,3 @@
-from functools import partial
-
-from modules.config import settings
 from nicegui import ui
 from pages.auth.login import login_page
 from pages.auth.register import register_page
@@ -11,16 +8,11 @@ def auth_page(
 ):
     ui.page_title("Retrieve - Auth")
 
-    # No drawer items needed in this page
-    drawer_slot.clear()
-
     main_slot.clear()
     with main_slot:
-        with ui.element("div").classes(
-            "fixed inset-0 flex items-center justify-center bg-black/20 z-50"
-        ):
+        with ui.element("div"):
             # The actual modal box
-            with ui.card().classes("w-96 items-center p-6"):
+            with ui.card().classes("w-96 items-center p-6 my-8"):
                 # Notice that the page they were trying to access needs authentication
                 # (used if sent by the @needs_authentication decorator)
                 if redirected:

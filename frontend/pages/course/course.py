@@ -1,0 +1,25 @@
+from modules.endpoints.courses import get_course_info
+from modules.security import needs_authentication
+from modules.uilib import announce, course_nav
+from nicegui import ui
+
+
+@needs_authentication("/dashboard")
+async def course_page(main_slot, nav_slot, course_id: int):
+    response = await get_course_info(course_id)
+
+    if not response.is_success:
+        nav_slot.clear()
+        announce(response)
+        return
+
+    course_info = response.json()
+
+    course_nav(course_id, nav_slot)
+
+    main_slot.clear()
+    with main_slot:
+        with ui.card().classes("w-full items-center p-6 my-8"):
+            ui.label(f"{course_info['name']} by {course_info['full_name']}")
+            ui.separator()
+            ui.label(f"{course_info['description']}")
