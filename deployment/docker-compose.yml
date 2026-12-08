@@ -2,11 +2,13 @@ services:
   retrieve-lms-backend:
     hostname: retrieve-lms-backend
     build:
-      context: .
-      dockerfile: Dockerfile.backend
+      context: ..
+      dockerfile: deployment/Dockerfile.backend
+#    depends_on:
+#      - rustfs
     restart: unless-stopped
     env_file:
-      - ./.env
+      - ../.env
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -14,7 +16,7 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./backend
+          path: ../backend
           target: /app/
           initial_sync: true
           ignore:
@@ -23,18 +25,18 @@ services:
             - "*.pyc"
             - .pytest_cache/
         - action: rebuild
-          path: backend/requirements.txt
+          path: ../backend/requirements.txt
         - action: rebuild
-          path: .env
+          path: ../.env
 
   retrieve-lms-frontend:
     hostname: retrieve-lms-frontend
     build:
-      context: .
-      dockerfile: Dockerfile.frontend
+      context: ..
+      dockerfile: deployment/Dockerfile.frontend
     restart: unless-stopped
     env_file:
-      - ./.env
+      - ../.env
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -42,7 +44,7 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./frontend
+          path: ../frontend
           target: /app/
           ignore:
             - .venv/
@@ -51,14 +53,14 @@ services:
             - .pytest_cache/
           initial_sync: true
         - action: rebuild
-          path: fronend/requirements.txt
+          path: ../fronend/requirements.txt
         - action: rebuild
-          path: .env
+          path: ../.env
 
-  nginx:
+  retrieve-lms-nginx:
     image: nginx:alpine
-    ports:
-      - "8000:80"
+#    ports:
+#      - "8000:80"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
@@ -67,6 +69,25 @@ services:
     networks:
       - retrieve-network
 
+#  rustfs:
+#    image: rustfs/rustfs:latest
+#    environment:
+#      RUSTFS_VOLUMES: /data
+#      RUSTFS_ADDRESS: ":9000"
+#      RUSTFS_CONSOLE_ENABLE: "true"
+#      RUSTFS_CONSOLE_ADDRESS: ":9001"
+#    env_file:
+#      - ../.env
+#    networks:
+#      - retrieve-network
+#    ports:
+#      - 9001:9001
+#    volumes:
+#      - ./volumes/rustfs:/data
+#      - ./volumes/rustfs-logs:/logs
+#    restart: unless-stopped
+
 networks:
   retrieve-network:
+    name: retrieve-network
     driver: bridge

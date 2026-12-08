@@ -1,20 +1,20 @@
-from modules.uilib import COURSE_JOIN_TYPES, COURSE_LLM_TYPES
 from modules.endpoints.courses import create_course as create_course_api
 from modules.forms.course_create_rules import field_validation_rules
-from modules.uilib import announce
+from modules.uilib import COURSE_JOIN_TYPES, COURSE_LLM_TYPES, announce
 from nicegui import ui
 
 
 def create_course():
-    def try_create():
+    async def try_create():
         valid = all([name.validate(), description.validate()])
         if not valid:
             return
-        response = create_course_api(
+        response = await create_course_api(
             name.value, description.value, restriction_status.value, llm_enabled.value
         )
         announce(response)
-        ui.notify(response)
+
+        ui.navigate.reload()
 
     with ui.card().classes("w-full max-w-xl gap-4"):
         ui.label("Create a course").classes("text-xl self-center")

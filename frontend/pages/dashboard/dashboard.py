@@ -1,32 +1,15 @@
 from modules.api import get_token_payload
-from modules.uilib import COURSE_CREATE_ALLOW
 from modules.endpoints.courses import list_available, list_joined
 from modules.security import needs_authentication
-from modules.uilib import announce
+from modules.uilib import COURSE_CREATE_ALLOW, announce
 from nicegui import ui
 from pages.dashboard.available_courses import available_courses
 from pages.dashboard.joined_courses import joined_courses
 from pages.dashboard.managerial.create_course import create_course
 
-course_columns = [
-    {"name": "name", "label": "Course name", "field": "name", "sortable": True},
-    {
-        "name": "description",
-        "label": "Course description",
-        "field": "description",
-        "sortable": False,
-    },
-    {
-        "name": "restriction_status",
-        "label": "Join type",
-        "field": "restriction_status",
-        "sortable": False,
-    },
-]
-
 
 @needs_authentication("/dashboard")
-def dashboard_page(drawer_slot, main_slot):
+async def dashboard_page(drawer_slot, main_slot):
     ui.page_title("Retrieve - Dashboard")
 
     main_slot.clear()
@@ -44,7 +27,7 @@ def dashboard_page(drawer_slot, main_slot):
 
         with ui.tab_panels(tabs, value="joined").classes("w-full") as panels:
             with ui.tab_panel("joined"):
-                joined_courses(ui.column().classes("w-full"), course_columns)
+                await joined_courses(ui.column().classes("w-full"))
 
             with ui.tab_panel("available"):
                 available_container = ui.column().classes("w-full")
@@ -54,9 +37,9 @@ def dashboard_page(drawer_slot, main_slot):
                     with ui.column().classes("w-full items-center"):
                         create_course()
 
-        def on_tab_change(e):
+        async def on_tab_change(e):
             if e.value == "available":
                 available_container.clear()
-                available_courses(available_container, course_columns)
+                await available_courses(available_container)
 
         panels.on_value_change(on_tab_change)

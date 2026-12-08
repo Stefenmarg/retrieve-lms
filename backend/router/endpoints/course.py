@@ -10,7 +10,14 @@ from models.database import (
     MemberRole,
     User,
 )
-from schemas.api import CourseInfo, CourseJoin, CourseOut, CourseProperties, Feedback
+from schemas.api import (
+    CourseInfo,
+    CourseJoin,
+    CourseJoinOut,
+    CourseOut,
+    CourseProperties,
+    Feedback,
+)
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -51,6 +58,17 @@ def get_course_info(
     user: User = Depends(require_role("*")),
     db: Session = Depends(get_db),
 ):
+    is_member = (
+        db.query(Course, Member)
+        .join(Member, Course.id == Member.course_id)
+        .filter(Member.course_id == course_id, Member.user_id == user.id)
+    ).first()
+
+    if is_member is None:
+        raise FeedbackError(
+            "You cannot view course details if you are not enrolled into it"
+        )
+
     result = (
         db.query(
             Course,
@@ -160,3 +178,126 @@ def create_course(
         raise FeedbackError("Failed to create a course")
 
     return new_course
+
+
+@router.get(
+    "/requests/{course_id}", response_model=list[CourseJoinOut], status_code=200
+)
+def list_course_join_requests(
+    course_id: int,
+    user: User = Depends(require_role("teacher")),
+    db: Session = Depends(get_db),
+):
+    is_personel = (
+        db.query(Member)
+        .filter(
+            Member.user_id == user.id,
+            Member.course_id == course_id,
+            Member.user_role.in_([MemberRole.TEACHER, MemberRole.SUBSTITUTE]),
+        )
+        .first()
+    )
+
+    if is_personel is None:
+        raise FeedbackError("Insufficient permissions")
+
+    requests = (
+        db.query(MemberRequests.message, User.id, User.full_name, User.username)
+        .join(User, MemberRequests.user_id == User.id)
+        .filter(MemberRequests.course_id == course_id)
+        .all()
+    )
+
+    return requests
+
+
+@router.post(
+    "/requests/{course_id}/{user_id}/reject",
+    response_model=Feedback,
+    status_code=200,
+)
+def reject_course_join_requests(
+    course_id: int,
+    user_id: int,
+    user: User = Depends(require_role("teacher")),
+    db: Session = Depends(get_db),
+):
+    is_personel = (
+        db.query(Member)
+        .filter(
+            Member.user_id == user.id,
+            Member.course_id == course_id,
+            Member.user_role.in_([MemberRole.TEACHER, MemberRole.SUBSTITUTE]),
+        )
+        .first()
+    )
+
+    if is_personel is None:
+        raise FeedbackError("Insufficient permissions")
+
+    join_request = (
+        db.query(MemberRequests)
+        .filter(
+            MemberRequests.course_id == course_id,
+            MemberRequests.user_id == user_id,
+        )
+        .first()
+    )
+
+    if join_request is None:
+        raise FeedbackError("No such request")
+
+    db.delete(join_request)
+    db.commit()
+
+    return Feedback(status="ok", message="Course join request rejected successfully")
+
+
+@router.post(
+    "/requests/{course_id}/{user_id}/approve",
+    response_model=Feedback,
+    status_code=200,
+)
+def approve_course_join_requests(
+    course_id: int,
+    user_id: int,
+    user: User = Depends(require_role("teacher")),
+    db: Session = Depends(get_db),
+):
+    is_personel = (
+        db.query(Member)
+        .filter(
+            Member.user_id == user.id,
+            Member.course_id == course_id,
+            Member.user_role.in_([MemberRole.TEACHER, MemberRole.SUBSTITUTE]),
+        )
+        .first()
+    )
+
+    if is_personel is None:
+        raise FeedbackError("Insufficient permissions")
+
+    join_request = (
+        db.query(MemberRequests)
+        .filter(
+            MemberRequests.course_id == course_id,
+            MemberRequests.user_id == user_id,
+        )
+        .first()
+    )
+
+    if join_request is None:
+        raise FeedbackError("No such request")
+
+    member_entry = Member(user_id=user_id, course_id=course_id)
+
+    try:
+        db.add(member_entry)
+        db.delete(join_request)
+        db.commit()
+        db.refresh(member_entry)
+    except IntegrityError:
+        db.rollback()
+        raise FeedbackError("There was an error joining this course")
+
+    return Feedback(status="ok", message="Course join request approved successfully")

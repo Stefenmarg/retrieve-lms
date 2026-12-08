@@ -19,7 +19,7 @@ TIMEOUT = settings.timeout_time_httpx_seconds
 # from app.storage.user to the request.
 
 
-def _request(method: str, endpoint: str, json: dict | None):
+async def _request(method: str, endpoint: str, json: dict | None, files=None):
     # Get the refresh token and attach it to the cookies sent by
     # httpx at every request
     refresh_token = app.storage.user.get("refresh_token")
@@ -28,13 +28,14 @@ def _request(method: str, endpoint: str, json: dict | None):
     # Make a call at that endpoint with the request type,
     # the parameters, the json data if any as well as the
     # authorization "Bearer: " auth header
-    with httpx.Client(base_url=BASE_URL, timeout=TIMEOUT) as http_client:
-        response = http_client.request(
+    async with httpx.AsyncClient(base_url=BASE_URL, timeout=TIMEOUT) as http_client:
+        response = await http_client.request(
             method=method.upper(),
             url=f"/api/v1{endpoint}",
             json=json,
             headers=_auth_header(),
             cookies=cookies,
+            files=files,
         )
 
     # In debug mode enable showing the status code and the exact reply of the endpoint
@@ -58,13 +59,15 @@ def _store_refresh_token(response: httpx.Response):
 # This function makes schemas to the backend and if it gets "401 Unauthorized"
 # it tries to refresh the token and retries the request and if it still
 # fail with "401 Unauthorized" it clears the storage
-def make_api_call(method: str, endpoint: str, json: dict | None = None):
-    response = _request(method, endpoint, json)
+async def make_api_call(
+    method: str, endpoint: str, json: dict | None = None, files=None
+):
+    response = await _request(method, endpoint, json, files=files)
 
     if response.status_code == 401:
-        if _refresh_access_token():
+        if await _refresh_access_token():
             # retry once with the new access token
-            response = _request(method, endpoint, json)
+            response = await _request(method, endpoint, json, files=files)
         else:
             # refresh failed thus user must log in again
             clear_session()
@@ -80,9 +83,9 @@ def _auth_header() -> dict:
 
 # Makes a request at /api/v1/auth/refresh using this user's own
 # stored refresh token and returns True if a new access token was obtained
-def _refresh_access_token() -> bool:
+async def _refresh_access_token() -> bool:
 
-    response = _request("POST", "/auth/refresh", None)
+    response = await _request("POST", "/auth/refresh", None)
 
     if settings.app_debug:
         print("refresh: ", response.status_code, response.text)

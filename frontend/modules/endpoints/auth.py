@@ -2,8 +2,8 @@ from modules.api import clear_session, make_api_call
 from nicegui import app
 
 
-def register(full_name: str, username: str, password: str, role: str):
-    responce = make_api_call(
+async def register(full_name: str, username: str, password: str, role: str):
+    return await make_api_call(
         "POST",
         "/auth/register",
         {
@@ -14,11 +14,9 @@ def register(full_name: str, username: str, password: str, role: str):
         },
     )
 
-    return responce
 
-
-def login(username: str, password: str):
-    response = make_api_call(
+async def login(username: str, password: str):
+    response = await make_api_call(
         "POST",
         "/auth/login",
         {
@@ -33,12 +31,12 @@ def login(username: str, password: str):
     return response
 
 
-def logout():
+async def logout():
     # server-side: revokes tokens + clear cookie in the jar
-    response = make_api_call("POST", "/auth/logout")
+    response = await make_api_call("POST", "/auth/logout")
     clear_session()
     return response
 
 
-def get_status():
-    return make_api_call("GET", "/auth/status")
+async def get_status():
+    return await make_api_call("GET", "/auth/status")
