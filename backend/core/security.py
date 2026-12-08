@@ -5,8 +5,9 @@ from core.database import SessionLocal
 from core.jwt import validate_token
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from models.database import User
+from models.database import AuditLog, User
 from passlib.context import CryptContext
+from sqlalchemy.orm import Session
 
 # We are putting auto error false in order to not automatically
 # return Unauthorised on every request sent. Public endpoints need
@@ -93,3 +94,23 @@ def verify_password(password: str, hashed: str) -> bool:
 def generate_password(length=12) -> str:
     alphabet = string.ascii_letters + string.digits
     return "".join(secrets.choice(alphabet) for _ in range(length))
+
+
+def audit(
+    db_session: Session,
+    actor_id: int | None,
+    action: str,
+    entity_type: str,
+    entity_id: int | None = None,
+    details: dict | None = None,
+):
+    item = AuditLog(
+        actor_id=actor_id,
+        action=action,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        details=details or {},
+    )
+    db_session.add(item)
+    db_session.commit()
+    return item

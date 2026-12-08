@@ -13,6 +13,9 @@ Base.metadata.create_all(bind=engine)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Execution at backend startup
+    # Enable this only if 1) you have the create bucket
+    # permission in your S3 instance or you are using the
+    # rustfs from the docker compose
     # ensure_bucket_exists()
     yield
     # Execution at backend shutdown

@@ -2,10 +2,10 @@ from core.config import settings
 from core.database import get_db
 from core.exceptions import FeedbackError
 from core.jwt import generate_token, validate_token
-from core.security import get_current_user, hash_password, verify_password
+from core.security import audit, get_current_user, hash_password, verify_password
 from fastapi import APIRouter, Depends, Request, Response
-from schemas.api import Feedback, TokenOut, UserCreate, UserLogin
 from models.database import User, UserRole
+from schemas.api import Feedback, TokenOut, UserCreate, UserLogin
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -29,7 +29,7 @@ def _set_refresh_token_cookie(response, refresh_token):
 
 @router.post("/register", response_model=Feedback, status_code=201)
 def Register(payload: UserCreate, db: Session = Depends(get_db)):
-    if db.query(User).filter(User.username == payload.username).first():
+    if db.query(User).filter(User.username == payload.username.lower()).first():
         raise FeedbackError("Username already registered")
 
     if payload.role not in AllowedRegistrationRoles:
@@ -37,7 +37,7 @@ def Register(payload: UserCreate, db: Session = Depends(get_db)):
 
     new_user = User(
         full_name=payload.full_name,
-        username=payload.username,
+        username=payload.username.lower(),
         hashed_password=hash_password(payload.password),
         role=payload.role,
     )
@@ -52,6 +52,14 @@ def Register(payload: UserCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise FeedbackError("Error in registration")
 
+    audit(
+        db,
+        actor_id=None,
+        action="user create",
+        entity_type="user",
+        entity_id=new_user.id,
+    )
+
     return Feedback(status="ok", message="Registration successful")
 
 
@@ -60,11 +68,20 @@ def Login(payload: UserLogin, response: Response, db: Session = Depends(get_db))
     # Verify that the user exists and has an active account
     user = (
         db.query(User)
-        .filter(User.username == payload.username, User.is_active == True)
+        .filter(User.username == payload.username.lower(), User.is_active == True)
         .first()
     )
 
     if not user or not verify_password(payload.password, user.hashed_password):
+        audit(
+            db,
+            actor_id=None,
+            action="user login failure",
+            entity_type="user",
+            entity_id=None if not user else user.id,
+            details={"reason": "Invalid credentials"},
+        )
+
         raise FeedbackError("Invalid credentials")
 
     # Get user data that will be part of the token
@@ -74,6 +91,14 @@ def Login(payload: UserLogin, response: Response, db: Session = Depends(get_db))
     refresh_token = generate_token(**claims, token_type="refresh")
 
     _set_refresh_token_cookie(response=response, refresh_token=refresh_token)
+
+    audit(
+        db,
+        actor_id=user.id,
+        action="user login",
+        entity_type="user",
+        entity_id=None,
+    )
 
     return TokenOut(token=access_token)
 
@@ -127,7 +152,6 @@ def refresh(
 @router.post("/logout", response_model=Feedback)
 def logout(
     response: Response,
-    user: User | None = Depends(get_current_user),
 ):
     # Delete the server cookie with the refresh token
     response.delete_cookie(
@@ -137,4 +161,5 @@ def logout(
         secure=not settings.app_debug,
         samesite="strict",
     )
+
     return Feedback(status="ok", message="Logged out successfully")

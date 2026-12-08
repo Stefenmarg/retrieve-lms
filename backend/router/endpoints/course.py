@@ -1,6 +1,6 @@
 from core.database import get_db
 from core.exceptions import FeedbackError
-from core.security import require_role
+from core.security import audit, require_role
 from fastapi import APIRouter, Depends, Response
 from models.database import (
     Course,
@@ -109,7 +109,7 @@ def join_course(
     # If the course needs a join request save one with the user and course data
     if db_course.restriction_status == CourseEntryType.REQUEST.value:
         request_entry = MemberRequests(
-            user_id=user.id, course_id=payload.course_id, message=payload.message
+            user_id=user.id, course_id=db_course.id, message=payload.message
         )
 
         try:
@@ -119,6 +119,15 @@ def join_course(
         except IntegrityError:
             db.rollback()
             raise FeedbackError("You have already requested to join this course")
+
+        audit(
+            db,
+            actor_id=user.id,
+            action="course join request",
+            entity_type="course",
+            entity_id=db_course.id,
+            details={f"course_title": db_course.name},
+        )
 
         response.status_code = 201
         return Feedback(
@@ -133,7 +142,7 @@ def join_course(
         raise FeedbackError("You are already a member of this course")
 
     # Write a member entry for the user in the course
-    member_entry = Member(user_id=user.id, course_id=payload.course_id)
+    member_entry = Member(user_id=user.id, course_id=db_course.id)
 
     try:
         db.add(member_entry)
@@ -142,6 +151,14 @@ def join_course(
     except IntegrityError:
         db.rollback()
         raise FeedbackError("There was an error joining this course")
+
+    audit(
+        db,
+        actor_id=user.id,
+        action="couse join",
+        entity_type="course",
+        entity_id=db_course.id,
+    )
 
     return Feedback(status="ok", message="You have joined this course successfully")
 
@@ -176,6 +193,20 @@ def create_course(
     except IntegrityError:
         db.rollback()
         raise FeedbackError("Failed to create a course")
+
+    audit(
+        db,
+        actor_id=user.id,
+        action="course create",
+        entity_type="course",
+        entity_id=new_course.id,
+        details={
+            "course_name": new_course.name,
+            "course_description": new_course.description,
+            "llm_enabled": new_course.llm_enabled,
+            "restriction_status": new_course.restriction_status,
+        },
+    )
 
     return new_course
 
@@ -247,6 +278,15 @@ def reject_course_join_requests(
     if join_request is None:
         raise FeedbackError("No such request")
 
+    audit(
+        db,
+        actor_id=is_personel.user_id,
+        action="course join reject",
+        entity_type="member_request",
+        entity_id=join_request.id,
+        details={"user_id": join_request.user_id, "message": join_request.message},
+    )
+
     db.delete(join_request)
     db.commit()
 
@@ -290,6 +330,15 @@ def approve_course_join_requests(
         raise FeedbackError("No such request")
 
     member_entry = Member(user_id=user_id, course_id=course_id)
+
+    audit(
+        db,
+        actor_id=is_personel.user_id,
+        action="course join approve",
+        entity_type="member_request",
+        entity_id=join_request.id,
+        details={"user_id": join_request.user_id, "message": join_request.message},
+    )
 
     try:
         db.add(member_entry)

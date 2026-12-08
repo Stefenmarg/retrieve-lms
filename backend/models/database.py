@@ -4,10 +4,12 @@ from typing import Text
 
 from core.database import Base
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     UniqueConstraint,
     func,
@@ -31,6 +33,29 @@ class TimestampMixin(CreatedAtMixin):
         onupdate=func.now(),
         nullable=False,
     )
+
+
+class AuditLog(Base, CreatedAtMixin):
+    __tablename__ = "audit_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    # Actually, just keeping the user_id without the FK could
+    # benefit if the user decided to delete the account. The
+    # inclusion of null (for both username and user_id) is here
+    # for events like queue failure, system maintenance and
+    # generative errors.
+    actor_id: Mapped[int | None] = mapped_column(Integer, index=True)
+
+    action: Mapped[str] = mapped_column(String(120))
+
+    entity_type: Mapped[str] = mapped_column(String(120))
+    entity_id: Mapped[str | None] = mapped_column(String(120))
+
+    # Just metadata like file statistics in case of a file upload,
+    # ai / submission responces and failure message bodies.
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
+
+    __table_args__ = (Index("ix_audit_logs_entity", "entity_type", "entity_id"),)
 
 
 class UserRole(str, enum.Enum):
@@ -155,7 +180,9 @@ class Member(Base, CreatedAtMixin):
 
     __table_args__ = (
         UniqueConstraint("user_id", "course_id", name="uq_members_user_course"),
-        UniqueConstraint("user_id", "course_id", "user_role", name="uq_members_user_role"),
+        UniqueConstraint(
+            "user_id", "course_id", "user_role", name="uq_members_user_role"
+        ),
         Index("ix_members_user_id_role_course_id", "user_id", "user_role", "course_id"),
     )
 
