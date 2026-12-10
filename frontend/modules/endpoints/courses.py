@@ -62,5 +62,4 @@ async def send_request_action_by_id(
 
 
 async def upload_course_file(course_id: int, file):
-    # return make_api_call("POST", f"/file/{course_id}/files/upload", files=file)
-    return await make_api_call("POST", f"/files/upload", files=file)
+    return await make_api_call("POST", f"/course/files/{course_id}/upload", files=file)

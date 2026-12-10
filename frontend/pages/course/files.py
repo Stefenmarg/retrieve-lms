@@ -2,11 +2,11 @@ from modules.api import get_token_payload
 from modules.config import settings
 from modules.endpoints.courses import get_course_info, upload_course_file
 from modules.security import needs_authentication
-from modules.uilib import announce, course_nav
+from modules.uilib import COURSE_CREATE_ALLOW, announce, course_nav
 from nicegui import ui
 from starlette.formparsers import MultiPartParser
 
-MultiPartParser.spool_max_size = 1024 * 1024 * 50  # 50 MB
+MultiPartParser.spool_max_size = settings.max_file_upload_bytes
 
 
 @needs_authentication("/dashboard")
@@ -34,18 +34,22 @@ async def course_files_page(main_slot, nav_slot, course_id: int):
 
     main_slot.clear()
     with main_slot:
-        with ui.card().classes("w-full items-center p-6 my-8"):
-            ui.label("Upload a file")
-            ui.separator()
+        if (
+            get_token_payload()["role"] in COURSE_CREATE_ALLOW
+            and int(get_token_payload()["sub"]) == course_info["id"]
+        ) or get_token_payload()["role"] == "admin":
+            with ui.card().classes("w-full items-center p-6 my-8"):
+                ui.label("Upload a file")
+                ui.separator()
 
-            ui.upload(
-                on_upload=handle_upload,
-                on_rejected=lambda: ui.notify(
-                    "File rejected (too large or wrong type)", type="negative"
-                ),
-                auto_upload=False,
-                max_file_size=settings.max_file_upload_bytes,
-            ).classes("w-full")
+                ui.upload(
+                    on_upload=handle_upload,
+                    on_rejected=lambda: ui.notify(
+                        "File rejected (too large or wrong type)", type="negative"
+                    ),
+                    auto_upload=False,
+                    max_file_size=settings.max_file_upload_bytes,
+                ).classes("w-full")
 
         with ui.card().classes("w-full items-center p-6 my-8"):
             ui.label("Uploaded files")

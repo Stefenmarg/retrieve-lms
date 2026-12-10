@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from core.config import settings
 from core.database import Base, SessionLocal, engine
 from core.exceptions import FeedbackError, feedback_error_handler
-from core.s3 import ensure_bucket_exists
+from services.s3 import ensure_bucket_exists
 from fastapi import FastAPI
 from router.loader import router
 

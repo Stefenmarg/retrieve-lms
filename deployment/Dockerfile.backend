@@ -2,6 +2,10 @@ FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1
 ENV VENV_PATH=/app/.venv
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libmagic1 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN useradd -ms /bin/sh -u 1001 app \
     && mkdir -p /app \
     && chown -R app:app /app

@@ -16,8 +16,8 @@ s3_config = Config(
 
 @lru_cache(maxsize=1)
 def get_s3_client():
-    # Lazily create the S3 client so importing this module 
-    # doesn't require valid S3 config 
+    # Lazily create the S3 client so importing this module
+    # doesn't require valid S3 config
     return boto3.client(
         "s3",
         region_name=settings.rustfs_region,
@@ -46,3 +46,7 @@ def ensure_bucket_exists():
             get_s3_client().create_bucket(Bucket=settings.rustfs_bucket_name)
         else:
             raise
+
+
+def create_key(course_id: int, md5_hash: str, extension: str):
+    return f"/{course_id}/{md5_hash}.{extension}"
