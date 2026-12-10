@@ -1,0 +1,58 @@
+import logging
+
+from celery.exceptions import SoftTimeLimitExceeded
+from core.database import SessionLocal
+from models.database import Course, File, IngestionStatus, User
+from services.rag.chunk import chunk_document
+from services.rag.extract import extract_content
+from services.s3 import downloaded_tempfile
+from tasks.app import celery_app
+
+logger = logging.getLogger(__name__)
+
+
+@celery_app.task(
+    bind=True,
+    max_retries=2,
+    default_retry_delay=30,
+    soft_time_limit=600,
+    time_limit=660,
+    rate_limit="15/m",
+)
+def ingest_document(self, file_id: int, course_id: int, user_id: int):
+    logger.info(
+        "Processing document %s (course=%s, user=%s)", file_id, course_id, user_id
+    )
+    db = SessionLocal()
+    try:
+        course = db.get(Course, course_id)
+        if course is None or not course.is_active:
+            return {"course": course_id, "skipped": "course not found"}
+
+        user = db.get(User, user_id)
+        if user is None or not user.is_active:
+            return {"user": user_id, "skipped": "user not found"}
+
+        file = db.get(File, file_id)
+        if file is None:
+            return {"file": file_id, "skipped": "file not found"}
+
+        try:
+            with downloaded_tempfile(file.s3_key) as path:
+                text = extract_content(
+                    content_type=file.content_type,
+                    file_path=path,
+                )
+                chunk_document(text)
+        except SoftTimeLimitExceeded:
+            file.ingestion_status = IngestionStatus.INGESTION_FAIL
+            db.commit()
+            raise
+        except Exception as exc:
+            file.ingestion_status = IngestionStatus.INGESTION_FAIL
+            db.commit()
+            logger.exception("ingestion failed for file %s", file.id)
+            raise self.retry(exc=exc)
+
+    finally:
+        db.close()

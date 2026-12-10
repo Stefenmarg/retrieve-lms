@@ -10,6 +10,9 @@ RUN useradd -ms /bin/sh -u 1001 app \
     && mkdir -p /app \
     && chown -R app:app /app
 
+RUN mkdir -p /var/tmp/ingest && chown app:app /var/tmp/ingest
+ENV TMPDIR=/var/tmp/ingest
+
 USER app
 WORKDIR /app
 
@@ -22,4 +25,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY --chown=app:app backend/ .
 
 EXPOSE 8000
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "True"]

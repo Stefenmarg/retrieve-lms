@@ -4,8 +4,6 @@ services:
         build:
             context: ..
             dockerfile: deployment/Dockerfile.backend
-        #    depends_on:
-        #      - rustfs
         restart: unless-stopped
         env_file:
             - ../.env
@@ -13,6 +11,14 @@ services:
             - "host.docker.internal:host-gateway"
         networks:
             - retrieve-network
+        environment:
+            - TMPDIR=/var/tmp/ingest
+        # For the files downloaded for ingestion. It is saved
+        # in Ram and thus is fast. Plus it is tmpfs so a container
+        # reboot would cleanup the files in there. Only the process
+        # saving it can delete it
+        tmpfs:
+            - /var/tmp/ingest:size=2g,mode=1777
         develop:
             watch:
                 - action: sync
@@ -59,10 +65,23 @@ services:
                 - action: rebuild
                   path: ../.env
 
+    retrieve-lms-tasks:
+        hostname: retrieve-lms-tasks
+        build:
+            context: ..
+            dockerfile: deployment/Dockerfile.backend
+        env_file:
+            - ../.env
+        environment:
+            - PYTHONPATH=/app
+            - TMPDIR=/var/tmp/ingest
+        networks:
+            - retrieve-network
+        command: celery -A tasks.app worker -l info --concurrency=2
+
     retrieve-lms-nginx:
+        hostname: retrieve-lms-nginx
         image: nginx:alpine
-        #    ports:
-        #      - "8000:80"
         volumes:
             - ./nginx.conf:/etc/nginx/nginx.conf:ro
         depends_on:
@@ -70,24 +89,6 @@ services:
             - retrieve-lms-frontend
         networks:
             - retrieve-network
-
-#  rustfs:
-#    image: rustfs/rustfs:latest
-#    environment:
-#      RUSTFS_VOLUMES: /data
-#      RUSTFS_ADDRESS: ":9000"
-#      RUSTFS_CONSOLE_ENABLE: "true"
-#      RUSTFS_CONSOLE_ADDRESS: ":9001"
-#    env_file:
-#      - ../.env
-#    networks:
-#      - retrieve-network
-#    ports:
-#      - 9001:9001
-#    volumes:
-#      - ./volumes/rustfs:/data
-#      - ./volumes/rustfs-logs:/logs
-#    restart: unless-stopped
 
 networks:
     retrieve-network:

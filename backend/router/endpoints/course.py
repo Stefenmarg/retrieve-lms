@@ -219,7 +219,7 @@ def list_course_join_requests(
     user: User = Depends(require_role("teacher")),
     db: Session = Depends(get_db),
 ):
-    is_personel = (
+    is_teacher = (
         db.query(Member)
         .filter(
             Member.user_id == user.id,
@@ -229,7 +229,7 @@ def list_course_join_requests(
         .first()
     )
 
-    if is_personel is None:
+    if is_teacher is None:
         raise FeedbackError("Insufficient permissions")
 
     requests = (
@@ -253,7 +253,7 @@ def reject_course_join_requests(
     user: User = Depends(require_role("teacher")),
     db: Session = Depends(get_db),
 ):
-    is_personel = (
+    is_teacher = (
         db.query(Member)
         .filter(
             Member.user_id == user.id,
@@ -263,7 +263,7 @@ def reject_course_join_requests(
         .first()
     )
 
-    if is_personel is None:
+    if is_teacher is None:
         raise FeedbackError("Insufficient permissions")
 
     join_request = (
@@ -280,7 +280,7 @@ def reject_course_join_requests(
 
     audit(
         db,
-        actor_id=is_personel.user_id,
+        actor_id=is_teacher.user_id,
         action="course join reject",
         entity_type="member_request",
         entity_id=join_request.id,
@@ -304,7 +304,7 @@ def approve_course_join_requests(
     user: User = Depends(require_role("teacher")),
     db: Session = Depends(get_db),
 ):
-    is_personel = (
+    is_teacher = (
         db.query(Member)
         .filter(
             Member.user_id == user.id,
@@ -314,7 +314,7 @@ def approve_course_join_requests(
         .first()
     )
 
-    if is_personel is None:
+    if is_teacher is None:
         raise FeedbackError("Insufficient permissions")
 
     join_request = (
@@ -333,7 +333,7 @@ def approve_course_join_requests(
 
     audit(
         db,
-        actor_id=is_personel.user_id,
+        actor_id=is_teacher.user_id,
         action="course join approve",
         entity_type="member_request",
         entity_id=join_request.id,

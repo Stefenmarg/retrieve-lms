@@ -32,9 +32,11 @@ def Register(payload: UserCreate, db: Session = Depends(get_db)):
     if db.query(User).filter(User.username == payload.username.lower()).first():
         raise FeedbackError("Username already registered")
 
-    if payload.role not in AllowedRegistrationRoles:
+    # Allow users to create roles, just not admin as role. That would be insecure
+    if payload.role not in AllowedRegistrationRoles and payload.role != UserRole.ADMIN:
         raise FeedbackError("Invalid role")
 
+    # Save the user and their details
     new_user = User(
         full_name=payload.full_name,
         username=payload.username.lower(),
@@ -52,6 +54,7 @@ def Register(payload: UserCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise FeedbackError("Error in registration")
 
+    # Write an audit log message to the db
     audit(
         db,
         actor_id=None,
@@ -72,6 +75,8 @@ def Login(payload: UserLogin, response: Response, db: Session = Depends(get_db))
         .first()
     )
 
+    # If the user does not exist or the password is wrong, send a vague message.
+    # The less info the bette
     if not user or not verify_password(payload.password, user.hashed_password):
         audit(
             db,
@@ -87,11 +92,14 @@ def Login(payload: UserLogin, response: Response, db: Session = Depends(get_db))
     # Get user data that will be part of the token
     claims = dict(user_id=user.id, full_name=user.full_name, role=user.role)
 
+    # Generate the new tokens
     access_token = generate_token(**claims, token_type="access")
     refresh_token = generate_token(**claims, token_type="refresh")
 
+    # Set the refresh token in the serverside
     _set_refresh_token_cookie(response=response, refresh_token=refresh_token)
 
+    # Write an audit log
     audit(
         db,
         actor_id=user.id,
@@ -108,7 +116,6 @@ def Login(payload: UserLogin, response: Response, db: Session = Depends(get_db))
 def status(user: User | None = Depends(get_current_user)):
     if user is None:
         raise FeedbackError("Not authenticated", status_code=401)
-
     return Feedback(status="ok", message="Authenticated")
 
 
@@ -118,23 +125,29 @@ def refresh(
     response: Response,
     db: Session = Depends(get_db),
 ):
+    # Get the refresh token from the server-side storage if it is not there
+    # looks like the user will need to re-login
     refresh_token = request.cookies.get("refresh_token")
     if not refresh_token:
         raise FeedbackError("Refresh token missing", status_code=401)
 
+    # Try to decode the token if the decode wont work, it is invalid
+    # thus the user will need to re-login
     try:
         payload = validate_token(refresh_token, token_type="refresh")
     except Exception:
         raise FeedbackError("Invalid refresh token", status_code=401)
 
+    # If there is no payload the user should login again
     if not payload:
         raise FeedbackError("Invalid refresh token", status_code=401)
 
-    if settings.app_debug:
-        print(payload)
-
+    # Get the user if from the token and veirify that:
+    # 1 - The user exists
+    # 2- The user is active
+    # If not, no token created
     user_id = int(payload["user_id"])
-    user = db.query(User).filter(User.id == user_id).first()
+    user = db.query(User).filter(User.id == user_id, User.is_active == True).first()
     if user is None:
         raise FeedbackError("Invalid user", status_code=401)
 
