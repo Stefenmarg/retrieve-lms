@@ -12,6 +12,8 @@ Retrieve-LMS is a learning platform for both educators and learners. This platfo
 
 - PostgreSQL (or use Docker Compose stack)
 
+- pgvector extension (sudo apt install postgresql-17-pgvector)
+
 - An S3 or S3 compatible storage (or use the rustfs container in the docker-compose.yml)
 
 2\. Database Setup; Schema and User
@@ -30,6 +32,9 @@ You will need to create a `user` and a `schema` for the platform, using the foll
 
     -- Connect to the database
     \c retrieve_app;
+
+    -- Enable the PGVector extension
+    CREATE EXTENSION IF NOT EXISTS vector;
 
     -- Grant ONLY CRUD permissions
     GRANT CONNECT ON DATABASE retrieve_app TO retrieve;

@@ -1,16 +1,19 @@
 import enum
 from datetime import datetime
-from typing import Text
 
+from core.config import settings
 from core.database import Base
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -18,6 +21,25 @@ from sqlalchemy import (
     Enum as SAEnum,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+
+def enum_col(enum_cls: type[enum.Enum], *, name: str, default: enum.Enum, **kw):
+    return mapped_column(
+        SAEnum(
+            enum_cls,
+            name=name,
+            native_enum=False,
+            create_constraint=True,  # This will create a CHECK constraint in the database
+            validate_strings=True,  # This will reject bad values in Python
+            length=max(
+                len(e.value) for e in enum_cls
+            ),  # This will figure the length automatically
+            values_callable=lambda cls: [e.value for e in cls],
+        ),
+        nullable=False,
+        default=default,
+        **kw,
+    )
 
 
 class CreatedAtMixin:
@@ -78,28 +100,18 @@ class User(Base, TimestampMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     needs_password_change: Mapped[bool] = mapped_column(Boolean, default=False)
 
-    role: Mapped[str] = mapped_column(
-        SAEnum(
-            UserRole,
-            name="user_role",
-            native_enum=False,
-            length=16,
-            values_callable=lambda enum_cls: [e.value for e in enum_cls],
-        ),
-        nullable=False,
-        default=UserRole.STUDENT.value,
+    role: Mapped[UserRole] = enum_col(
+        UserRole, name="user_role", default=UserRole.STUDENT
     )
 
     courses_owned = relationship(
         "Course",
         back_populates="owner",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
+        cascade="save-update, merge",
+        passive_deletes="all",
     )
     courses_joined = relationship(
-        "Course",
-        secondary="members",
-        back_populates="members",
+        "Course", secondary="members", back_populates="members", viewonly=True
     )
 
     __table_args__ = (Index("ix_users_active_role", "is_active", "role"),)
@@ -124,27 +136,16 @@ class Course(Base, TimestampMixin):
     owner = relationship(
         "User",
         back_populates="courses_owned",
-        passive_deletes=True,
     )
 
-    restriction_status: Mapped[str] = mapped_column(
-        SAEnum(
-            CourseEntryType,
-            name="course_entry_type",
-            native_enum=False,
-            length=16,
-            values_callable=lambda enum_cls: [e.value for e in enum_cls],
-        ),
-        nullable=False,
-        default=CourseEntryType.OPEN.value,
+    restriction_status: Mapped[CourseEntryType] = enum_col(
+        CourseEntryType, name="course_entry_type", default=CourseEntryType.OPEN
     )
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     members = relationship(
-        "User",
-        secondary="members",
-        back_populates="courses_joined",
+        "User", secondary="members", back_populates="courses_joined", viewonly=True
     )
 
     __table_args__ = (
@@ -155,7 +156,6 @@ class Course(Base, TimestampMixin):
 
 class MemberRole(str, enum.Enum):
     TEACHER = "teacher"
-    SUBSTITUTE = "substitute"
     STUDENT = "student"
 
 
@@ -166,16 +166,8 @@ class Member(Base, CreatedAtMixin):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"))
 
-    user_role: Mapped[str] = mapped_column(
-        SAEnum(
-            MemberRole,
-            name="member_role",
-            native_enum=False,
-            length=20,
-            values_callable=lambda enum_cls: [e.value for e in enum_cls],
-        ),
-        nullable=False,
-        default=MemberRole.STUDENT.value,
+    user_role: Mapped[MemberRole] = enum_col(
+        MemberRole, name="member_role", default=MemberRole.STUDENT
     )
 
     __table_args__ = (
@@ -198,3 +190,56 @@ class MemberRequests(Base, CreatedAtMixin):
         UniqueConstraint("user_id", "course_id", name="uq_member_requests_user_course"),
         Index("ix_members_requests_user_id_course_id", "user_id", "course_id"),
     )
+
+
+class IngestionStatus(str, enum.Enum):
+    UNABLE_TO_INGEST = "unable_to_ingest"
+    INGESTION_PENDING = "ingestion_pending"
+    INGESTION_FAIL = "ingestion_fail"
+    INGESTION_SUCCESS = "ingestion_success"
+
+
+class File(Base, CreatedAtMixin):
+    __tablename__ = "files"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    course_id: Mapped[int] = mapped_column(
+        ForeignKey("courses.id", ondelete="CASCADE"), index=True
+    )
+
+    filename: Mapped[str] = mapped_column(String, nullable=False)
+    md5_hash: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+
+    s3_key: Mapped[str] = mapped_column(String, nullable=False, unique=True, index=True)
+    size: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    content_type: Mapped[str] = mapped_column(String(255), nullable=False)
+
+    ingestion_status: Mapped[IngestionStatus] = enum_col(
+        IngestionStatus,
+        name="file_ingestion_status",
+        default=IngestionStatus.INGESTION_PENDING,
+    )
+
+    __table_args__ = (
+        UniqueConstraint("course_id", "md5_hash", name="uq_files_course_md5"),
+    )
+
+
+class KnowledgeChunk(Base, TimestampMixin):
+    __tablename__ = "knowledge_chunks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    file_id: Mapped[int] = mapped_column(
+        ForeignKey("files.id", ondelete="CASCADE"), index=True
+    )
+
+    chunk_index: Mapped[int] = mapped_column(Integer, index=True)
+    content: Mapped[str] = mapped_column(Text)
+    embedding_vector: Mapped[list[float] | None] = mapped_column(
+        Vector(settings.rag_embedding_dimensions), nullable=True
+    )
+
+    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    content_hash: Mapped[str] = mapped_column(String(128), index=True)

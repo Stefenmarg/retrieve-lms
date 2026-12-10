@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     rustfs_access_key: str
     rustfs_secret_key: str
 
+    max_file_upload: int = 50
+
+    @property
+    def max_file_upload_bytes(self) -> int:
+        return self.max_file_upload * 1024 * 1024
+
+    rag_embedding_dimensions: int = 786
+
     @property
     def database_url(self) -> str:
         return f"postgresql+psycopg2://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/{self.db_name}"

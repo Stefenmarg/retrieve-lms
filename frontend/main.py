@@ -16,10 +16,6 @@ from pages.dashboard.dashboard import dashboard_page
 from pages.home import main_page
 
 
-# Since lamda functions cannot be awaited
-# a new do_logout was implemented in order
-# to accomodate with the new await needed
-# from the API due to the new httpx client
 async def do_logout():
     announce(await logout())
     ui.navigate.to("/")

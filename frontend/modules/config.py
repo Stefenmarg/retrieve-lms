@@ -25,6 +25,12 @@ class Settings(BaseSettings):
 
     timeout_time_httpx_seconds: int = 60
 
+    max_file_upload: int = 50
+
+    @property
+    def max_file_upload_bytes(self) -> int:
+        return self.max_file_upload * 1024 * 1024
+
     model_config = {
         "env_file": Path(__file__).resolve().parents[2] / ".env",
         "case_sensitive": False,

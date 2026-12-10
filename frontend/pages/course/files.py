@@ -1,4 +1,5 @@
 from modules.api import get_token_payload
+from modules.config import settings
 from modules.endpoints.courses import get_course_info, upload_course_file
 from modules.security import needs_authentication
 from modules.uilib import announce, course_nav
@@ -34,10 +35,17 @@ async def course_files_page(main_slot, nav_slot, course_id: int):
     main_slot.clear()
     with main_slot:
         with ui.card().classes("w-full items-center p-6 my-8"):
-            ui.label(f"Upload a file")
+            ui.label("Upload a file")
             ui.separator()
 
-            ui.upload(on_upload=handle_upload, auto_upload=False).classes("w-full")
+            ui.upload(
+                on_upload=handle_upload,
+                on_rejected=lambda: ui.notify(
+                    "File rejected (too large or wrong type)", type="negative"
+                ),
+                auto_upload=False,
+                max_file_size=settings.max_file_upload_bytes,
+            ).classes("w-full")
 
         with ui.card().classes("w-full items-center p-6 my-8"):
             ui.label("Uploaded files")
