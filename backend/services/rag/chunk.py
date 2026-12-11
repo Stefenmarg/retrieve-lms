@@ -12,6 +12,4 @@ text_splitter = RecursiveCharacterTextSplitter(
 
 
 def chunk_document(document: str):
-    texts = text_splitter.split_text(document)
-    for text in texts:
-        print(text)
+    return text_splitter.split_text(document)

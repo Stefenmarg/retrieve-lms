@@ -224,7 +224,7 @@ def list_course_join_requests(
         .filter(
             Member.user_id == user.id,
             Member.course_id == course_id,
-            Member.user_role.in_([MemberRole.TEACHER, MemberRole.SUBSTITUTE]),
+            Member.user_role == MemberRole.TEACHER,
         )
         .first()
     )
@@ -258,7 +258,7 @@ def reject_course_join_requests(
         .filter(
             Member.user_id == user.id,
             Member.course_id == course_id,
-            Member.user_role.in_([MemberRole.TEACHER, MemberRole.SUBSTITUTE]),
+            Member.user_role == MemberRole.TEACHER,
         )
         .first()
     )
@@ -309,7 +309,7 @@ def approve_course_join_requests(
         .filter(
             Member.user_id == user.id,
             Member.course_id == course_id,
-            Member.user_role.in_([MemberRole.TEACHER, MemberRole.SUBSTITUTE]),
+            Member.user_role == MemberRole.TEACHER,
         )
         .first()
     )

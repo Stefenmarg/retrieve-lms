@@ -235,6 +235,10 @@ class KnowledgeChunk(Base, TimestampMixin):
         ForeignKey("files.id", ondelete="CASCADE"), index=True
     )
 
+    course_id: Mapped[int] = mapped_column(
+        ForeignKey("courses.id", ondelete="CASCADE"), index=True
+    )
+
     chunk_index: Mapped[int] = mapped_column(Integer, index=True)
     content: Mapped[str] = mapped_column(Text)
     embedding_vector: Mapped[list[float] | None] = mapped_column(
@@ -243,3 +247,5 @@ class KnowledgeChunk(Base, TimestampMixin):
 
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
     content_hash: Mapped[str] = mapped_column(String(128), index=True)
+
+    UniqueConstraint("file_id", "chunk_index")

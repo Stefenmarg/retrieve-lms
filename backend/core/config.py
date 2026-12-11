@@ -78,13 +78,14 @@ class Settings(BaseSettings):
 
     # LLM config
     llm_model: str = "google/gemma-4-26b-a4b-it"
-    llm_api_endpoint: str = ""
+    llm_api_endpoint: str = "https://openrouter.ai/api/v1/chat/completions"
     llm_api_key: str = ""
 
     # Embedding config
     embedding_model: str = "perplexity/pplx-embed-v1-0.6b"
-    embedding_api_endpoint: str = ""
+    embedding_api_endpoint: str = "https://openrouter.ai/api/v1/embeddings"
     embedding_api_key: str = ""
+    embedding_batch_size: int = 48
 
     # RAG config - Embedding
     rag_chunk_size: int = 800

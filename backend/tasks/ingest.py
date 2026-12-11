@@ -1,9 +1,11 @@
+import hashlib
 import logging
 
 from celery.exceptions import SoftTimeLimitExceeded
 from core.database import SessionLocal
-from models.database import Course, File, IngestionStatus, User
+from models.database import Course, File, IngestionStatus, KnowledgeChunk, User
 from services.rag.chunk import chunk_document
+from services.rag.embed import embed_all
 from services.rag.extract import extract_content
 from services.s3 import downloaded_tempfile
 from tasks.app import celery_app
@@ -43,7 +45,28 @@ def ingest_document(self, file_id: int, course_id: int, user_id: int):
                     content_type=file.content_type,
                     file_path=path,
                 )
-                chunk_document(text)
+                chunks = chunk_document(text)
+                embedding_vectors = embed_all(chunks)
+
+                db.add_all(
+                    KnowledgeChunk(
+                        file_id=file.id,
+                        course_id=course_id,
+                        chunk_index=i,
+                        content=chunk,
+                        embedding_vector=vector,
+                        content_hash=hashlib.sha256(
+                            chunk.strip().encode("utf-8")
+                        ).hexdigest(),
+                    )
+                    for i, (chunk, vector) in enumerate(
+                        zip(chunks, embedding_vectors, strict=True)
+                    )
+                )
+
+                file.ingestion_status = IngestionStatus.INGESTION_SUCCESS
+
+                db.commit()
         except SoftTimeLimitExceeded:
             file.ingestion_status = IngestionStatus.INGESTION_FAIL
             db.commit()

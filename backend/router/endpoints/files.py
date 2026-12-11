@@ -132,18 +132,18 @@ async def create_file(
         raise FeedbackError("This file is already uploaded in this course")
 
     if ingestable:
-        process_document.apply_async(args=[file.id, course_id, is_teacher.id])
+        ingest_document.apply_async(args=[new_file.id, course_id, is_teacher.id])
 
     message = "File uploaded successfully"
     if ingestable:
-        message += f" with task id {queue_id}"
+        message += f", it is in queue to be processed"
 
     audit(
         db,
         actor_id=is_teacher.id,
         action="couse file upload",
         entity_type="file",
-        entity_id=file.id,
+        entity_id=new_file.id,
         details={
             "course_id": course_id,
             "user_id": is_teacher.id,
