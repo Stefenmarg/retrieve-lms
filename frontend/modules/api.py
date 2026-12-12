@@ -1,6 +1,6 @@
 import base64
 import json
-from typing import Dict
+import time
 
 import httpx
 from modules.config import settings
@@ -39,8 +39,17 @@ async def _request(method: str, endpoint: str, json: dict | None, files=None):
         )
 
     # In debug mode enable showing the status code and the exact reply of the endpoint
+    # 2026-12-12 Fun fact, if you donwload any files with this, the whole file
+    # will be printed to the terrminal! After a scare, it was fixed tho!
     if settings.app_debug:
-        print("_request: ", response.status_code, response.text)
+        ctype = response.headers.get("content-type", "")
+        length = response.headers.get("content-length", len(response.content))
+        summary = f"{response.request.method} {response.url} -> {response.status_code} ({ctype}, {length} bytes)"
+
+        if ctype.startswith(("application/json", "text/")):
+            print(f"_request: {summary}\n{response.text[:2000]}")
+        else:
+            print(f"_request: {summary}")
 
     # If the endpoint sends back a refresh token, save it
     _store_refresh_token(response)
@@ -66,6 +75,9 @@ async def make_api_call(
 
     if response.status_code == 401:
         if await _refresh_access_token():
+            # httpx consumed any file objects on the first attempt,
+            # so rewind them before retrying or the body would be empty
+            _rewind_files(files)
             # retry once with the new access token
             response = await _request(method, endpoint, json, files=files)
         else:
@@ -73,6 +85,14 @@ async def make_api_call(
             clear_session()
 
     return response
+
+
+# Rewinds file objects in an httpx `files` dict so the request can be re-sent
+def _rewind_files(files) -> None:
+    for part in (files or {}).values():
+        fileobj = part[1] if isinstance(part, tuple) else part
+        if hasattr(fileobj, "seek"):
+            fileobj.seek(0)
 
 
 # Creates the Authorization Bearer header used in _request
@@ -96,6 +116,26 @@ async def _refresh_access_token() -> bool:
     app.storage.user["access_token"] = response.json()["token"]
 
     return True
+
+
+# Makes sure the stored access token is valid for at least `min_seconds_left`
+# more seconds, refreshing it with the refresh token if not. Needed before
+# streamed requests (e.g. downloads) which cannot do the 401 -> refresh -> retry
+# dance that make_api_call does. Returns False if the user must log in again.
+async def ensure_fresh_access_token(min_seconds_left: int = 60) -> bool:
+    try:
+        payload = get_token_payload()
+    except ValueError:
+        payload = None
+
+    if payload and payload.get("exp", 0) - time.time() > min_seconds_left:
+        return True
+
+    if await _refresh_access_token():
+        return True
+
+    clear_session()
+    return False
 
 
 def clear_session():

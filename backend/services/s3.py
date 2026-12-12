@@ -3,7 +3,7 @@ import tempfile
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
-from typing import BinaryIO, Optional
+from typing import BinaryIO, Iterator, Optional
 
 import boto3
 from botocore.client import Config
@@ -83,7 +83,7 @@ def upload_file(
     bucket: str = settings.bucket_name,
     content_type: str | None = None,
     metadata: dict | None = None,
-) -> None:
+):
     # Upload a file like object to the bucket and append the content_type
     # and metadata if they are provided
     extra_args = {}
@@ -95,9 +95,7 @@ def upload_file(
     get_s3_client().upload_fileobj(file_obj, bucket, key, ExtraArgs=extra_args or None)
 
 
-def download_file(
-    key: str, destination: Path, bucket: str = settings.bucket_name
-) -> None:
+def download_file(key: str, destination: Path, bucket: str = settings.bucket_name):
     # Donwload the file in a provided directory
     destination.parent.mkdir(parents=True, exist_ok=True)
     get_s3_client().download_file(bucket, key, str(destination))
@@ -119,3 +117,23 @@ def downloaded_tempfile(key: str, bucket: str = settings.bucket_name):
         yield tmp_path
     finally:
         tmp_path.unlink(missing_ok=True)
+
+
+# Just deletes the provided file from the bucket
+def delete_file(key: str, bucket: str = settings.bucket_name):
+    get_s3_client().delete_object(Bucket=bucket, Key=key)
+
+
+# Donwload an S3 object in a 512 KB stream and get it's metadata
+def stream_file(key: str, bucket: str = settings.bucket_name):
+    obj = get_s3_client().get_object(Bucket=bucket, Key=key)
+
+    def chunk_iterator() -> Iterator[bytes]:
+        stream = obj["Body"]
+        while chunk := stream.read(512 * 1024):  # 512 kB chunks
+            yield chunk
+
+    return chunk_iterator(), {
+        "content_type": obj.get("ContentType"),
+        "content_length": obj.get("ContentLength"),
+    }

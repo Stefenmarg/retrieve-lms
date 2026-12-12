@@ -6,7 +6,13 @@ from modules.endpoints.courses import (
     send_request_action_by_id,
 )
 from modules.security import needs_authentication
-from modules.uilib import PAGINATION_SIZE, REQUESTS_COLUMNS, announce, course_nav
+from modules.uilib import (
+    PAGINATION_SIZE,
+    REQUESTS_COLUMNS,
+    announce,
+    course_nav,
+    toggle_column,
+)
 from nicegui import ui
 
 
@@ -22,10 +28,6 @@ async def course_requests_page(main_slot, nav_slot, course_id: int):
 
         announce(response)
 
-    def toggle_column(column: dict, visible: bool = False) -> None:
-        column["classes"] = "" if visible else "hidden"
-        column["headerClasses"] = "" if visible else "hidden"
-
     response = await get_course_info(course_id)
     join_requests = await get_course_requests(course_id)
 
@@ -39,7 +41,7 @@ async def course_requests_page(main_slot, nav_slot, course_id: int):
     course_nav(course_id, nav_slot)
 
     main_slot.clear()
-    with main_slot:
+    with main_slot:  # noqa: SIM117 Multiple withs complaints
         with ui.card().classes("w-full items-center p-6 my-8"):
             ui.label(f"Pending join requests ({len(course_requests)})")
 
@@ -60,7 +62,8 @@ async def course_requests_page(main_slot, nav_slot, course_id: int):
                         @click="() => $parent.$emit('approve', props.row.id)" />
                     <q-btn size="sm" color="negative" round dense icon="close" class="q-ml-sm"
                         @click="() => $parent.$emit('reject', props.row.id)" />
-                </q-td>
+                </q-td>    "ingestion_processing": ("sync", "blue", "Processing"),
+
             """,
             )
 

@@ -16,10 +16,12 @@ async def course_quizzes_page(main_slot, nav_slot, course_id: int):
 
     course_info = response.json()
 
+    ui.page_title(f"{course_info['name']} · Quizzes | Retrieve LMS")
+
     course_nav(course_id, nav_slot)
 
     main_slot.clear()
-    with main_slot:
+    with main_slot:  # noqa: SIM117 Multiple withs complaints
         with ui.card().classes("w-full items-center p-6 my-8"):
             ui.label(f"{course_info['name']} by {course_info['full_name']}")
             ui.separator()

@@ -1,6 +1,7 @@
 import inspect
 from functools import partial, wraps
 
+import modules.proxies.download  # noqa: F401  (registers the /download proxy route)
 from modules.api import get_token_payload
 from modules.config import settings
 from modules.endpoints.auth import logout
@@ -119,7 +120,7 @@ def root():
         show_404=True,
     )
 
-    with ui.footer(fixed=False).style("background-color: #2E2F2F"):
+    with ui.footer(fixed=False).style("background-color: #2E2F2F"):  # noqa: SIM117 Multiple withs complaints
         with ui.row().classes("w-full justify-center gap-20"):
             ui.label("This is a prototype platform and it may produce errors.").classes(
                 "text-xl"

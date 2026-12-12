@@ -10,7 +10,7 @@ from pages.dashboard.managerial.create_course import create_course
 
 @needs_authentication("/dashboard")
 async def dashboard_page(drawer_slot, main_slot):
-    ui.page_title("Retrieve - Dashboard")
+    ui.page_title("Dashboard | Retrieve LMS")
 
     main_slot.clear()
 
@@ -19,11 +19,15 @@ async def dashboard_page(drawer_slot, main_slot):
             "text-2xl font-large"
         )
 
+        ui.separator()
+
         with ui.tabs().classes("w-full") as tabs:
-            joined_tab = ui.tab("joined", label="Courses Joined", icon="auto_stories")
-            available_tab = ui.tab("available", label="Available Courses", icon="book")
+            ui.tab("joined", label="Courses Joined", icon="auto_stories")
+            ui.tab("available", label="Available Courses", icon="book")
+
+            # Additional role-guarded tab
             if get_token_payload()["role"] in COURSE_CREATE_ALLOW:
-                create_tab = ui.tab("create", label="Create Courses", icon="book")
+                ui.tab("create", label="Create Courses", icon="book")
 
         with ui.tab_panels(tabs, value="joined").classes("w-full") as panels:
             with ui.tab_panel("joined"):
@@ -33,7 +37,7 @@ async def dashboard_page(drawer_slot, main_slot):
                 available_container = ui.column().classes("w-full")
 
             if get_token_payload()["role"] in COURSE_CREATE_ALLOW:
-                with ui.tab_panel("create"):
+                with ui.tab_panel("create"):  # noqa: SIM117 Multiple withs complaints again
                     with ui.column().classes("w-full items-center"):
                         create_course()
 

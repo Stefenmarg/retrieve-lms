@@ -71,3 +71,13 @@ class CourseJoinOut(BaseModel):
     full_name: str
     username: str
     message: str
+
+
+class FileOut(BaseModel):
+    # This allows the response to automatically
+    # get converted to the output model, super
+    # usefull if you just want to return a query
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    filename: str
+    ingestion_status: str
