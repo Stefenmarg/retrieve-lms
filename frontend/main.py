@@ -16,6 +16,21 @@ from pages.course.requests import course_requests_page
 from pages.dashboard.dashboard import dashboard_page
 from pages.home import main_page
 
+app.colors(
+    # Core brand colors
+    primary="#6B4C9A",
+    secondary="#5B21B6",
+    accent="#EC4899",
+    # Accent & Other colors
+    positive="#10B981",
+    negative="#EF4444",
+    warning="#F59E0B",
+    info="#3B82F6",
+    # Dark mode shades
+    dark="#333333",
+    dark_page="#232325",
+)
+
 
 async def do_logout():
     announce(await logout())
@@ -24,7 +39,7 @@ async def do_logout():
 
 def root():
     with (
-        ui.header(elevated=True)
+        ui.header(elevated=False)
         .classes("items-center justify-between")
         .style("background-color: #2E2F2F")
     ):
@@ -34,9 +49,18 @@ def root():
             "text-decoration: none; color: inherit; "
         ).classes("text-xl no-underline")
 
-        logged_in = get_token_payload() is not None
+        # Create the dark mode controller ONCE, outside the dropdown
+        dark = ui.dark_mode()
 
-        with ui.dropdown_button("Settings", icon="settings", auto_close=True):
+        with ui.dropdown_button("Settings", icon="settings", auto_close=True).classes(
+            "items-center justify-between"
+        ):
+            logged_in = get_token_payload() is not None
+            with ui.row().classes("justify-center w-full"):
+                ui.toggle({True: "Dark Theme", False: "Light Theme"}).bind_value(
+                    dark, "value"
+                )
+            ui.separator()
             if not logged_in:
                 ui.item("Login", on_click=lambda: ui.navigate.to("/dashboard"))
             if logged_in:
@@ -128,6 +152,7 @@ def root():
 
 
 app.add_static_files("/static", "static")
+
 
 ui.run(
     root,

@@ -16,6 +16,19 @@ def create_course():
 
         ui.navigate.reload()
 
+    def clear_form():
+        # Reset form content
+        name.value = ""
+        description.value = ""
+        restriction_status.value = COURSE_JOIN_TYPES[0]
+        llm_enabled.value = COURSE_LLM_TYPES[0]
+
+        # Reset validation state
+        name.run_method("resetValidation")
+        description.run_method("resetValidation")
+
+        ui.notify("Form was cleared")
+
     with ui.card().classes("w-full max-w-xl gap-4"):
         ui.label("Create a course").classes("text-xl self-center")
 
@@ -43,4 +56,5 @@ def create_course():
         llm_enabled = ui.toggle(COURSE_LLM_TYPES, value=COURSE_LLM_TYPES[0])
 
         with ui.row().classes("w-full justify-end"):
+            ui.button("Cancel", on_click=clear_form).props("color=secondary")
             ui.button("Create", on_click=try_create).props("color=primary")

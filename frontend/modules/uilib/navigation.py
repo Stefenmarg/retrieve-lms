@@ -6,6 +6,7 @@ def course_nav(course_id: int, nav_slot):
     role = get_token_payload()["role"]
 
     links = [
+        ("Course home", f"/course/{course_id}", ["*"]),
         ("Course files", f"/course/{course_id}/files", ["*"]),
         ("Course quizzes", f"/course/{course_id}/quizzes", ["*"]),
         ("Course flashcards", f"/course/{course_id}/flashcards", ["*"]),

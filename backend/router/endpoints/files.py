@@ -146,7 +146,9 @@ def upload_course_file(
         )
 
     if ingestable:
-        ingest_document.apply_async(args=[new_file.id, course_id, is_teacher.id])
+        ingest_document.apply_async(
+            args=[new_file.id, is_teacher.course_id, is_teacher.user_id]
+        )
 
     message = "File uploaded successfully"
     if ingestable:

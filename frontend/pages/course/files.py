@@ -10,19 +10,18 @@ from modules.endpoints.courses import (
     upload_course_file,
 )
 from modules.security import needs_authentication
-from modules.uilib import (
-    COURSE_CREATE_ALLOW,
+from modules.uilib.columns import (
     FILE_COLUMNS,
     PAGINATION_SIZE,
-    announce,
-    course_nav,
     file_type_fields,
     status_fields,
     toggle_column,
 )
+from modules.uilib.modifications import shorten
+from modules.uilib.navigation import course_nav
+from modules.uilib.notice import announce
+from modules.uilib.roles import COURSE_CREATE_ALLOW
 from nicegui import ui
-
-MAX_TITLE_LEN = 48
 
 
 @needs_authentication("/dashboard")
@@ -46,9 +45,6 @@ async def course_files_page(main_slot, nav_slot, course_id: int):
         if resp.is_success:
             ui.navigate.reload()
 
-    def shorten(name: str, limit: int = MAX_TITLE_LEN) -> str:
-        return name if len(name) <= limit else name[: limit - 1] + "…"
-
     async def handle_download(e):
         file_id = e.args
 
@@ -61,7 +57,8 @@ async def course_files_page(main_slot, nav_slot, course_id: int):
 
         ui.download.from_url(f"/download/{course_id}/{file_id}")
 
-    async def handle_delete(file_id: int):
+    async def handle_delete(e):
+        file_id = e.args
         response = await delete_course_file(course_id=course_id, file_id=file_id)
         if response.is_success:
             ui.navigate.reload()

@@ -249,3 +249,32 @@ class KnowledgeChunk(Base, TimestampMixin):
     content_hash: Mapped[str] = mapped_column(String(128), index=True)
 
     UniqueConstraint("file_id", "chunk_index")
+
+
+class GeneratedStatus(str, enum.Enum):
+    LLM_ERROR = "error"
+    LLM_PENDING = "pending"
+    LLM_DRAFT = "draft"
+    LLM_COMPLETED = "completed"
+    HUMAN_WRITTEN = "human_written"
+
+
+class Flashcard(Base, TimestampMixin):
+    __tablename__ = "flashcards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    course_id: Mapped[int | None] = mapped_column(Integer, index=True)
+
+    title: Mapped[str] = mapped_column(String(128), index=True)
+    cards: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
+
+    status: Mapped[GeneratedStatus] = enum_col(
+        GeneratedStatus,
+        name="flashcard_status",
+        default=GeneratedStatus.HUMAN_WRITTEN,
+    )
+
+    prompt: Mapped[str | None] = mapped_column(String(512), index=True)
+    file_ids: Mapped[list[int] | None] = mapped_column(JSON)

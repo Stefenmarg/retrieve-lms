@@ -5,7 +5,7 @@ from modules.uilib import COURSE_CREATE_ALLOW, announce
 from nicegui import ui
 from pages.dashboard.available_courses import available_courses
 from pages.dashboard.joined_courses import joined_courses
-from pages.dashboard.managerial.create_course import create_course
+from pages.dashboard.create_course import create_course
 
 
 @needs_authentication("/dashboard")

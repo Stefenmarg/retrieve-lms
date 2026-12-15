@@ -3,18 +3,26 @@ from pathlib import PurePath
 PAGINATION_SIZE = 7
 
 COURSE_COLUMNS = [
-    {"name": "name", "label": "Course name", "field": "name", "sortable": True},
-    {
-        "name": "description",
-        "label": "Course description",
-        "field": "description",
-        "sortable": False,
-    },
     {
         "name": "restriction_status",
         "label": "Join type",
         "field": "restriction_status",
         "sortable": False,
+        "align": "center",
+    },
+    {
+        "name": "short_name",
+        "label": "Course name",
+        "field": "short_name",
+        "sortable": True,
+        "align": "left",
+    },
+    {
+        "name": "short_description",
+        "label": "Course description",
+        "field": "short_description",
+        "sortable": False,
+        "align": "left",
     },
 ]
 

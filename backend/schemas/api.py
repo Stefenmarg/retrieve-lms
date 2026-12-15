@@ -5,7 +5,6 @@ from models.database import CourseEntryType, UserRole
 from pydantic import (
     BaseModel,
     ConfigDict,
-    # EmailStr,
     Field,
     StringConstraints,
 )
@@ -81,3 +80,19 @@ class FileOut(BaseModel):
     id: int
     filename: str
     ingestion_status: str
+
+
+class Flashcard(BaseModel):
+    question: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+
+
+class Flashcards(BaseModel):
+    title: str
+    cards: list[Flashcard]
+
+
+class GenerationRequest(BaseModel):
+    title: str
+    prompt: str
+    file_ids: list[int]

@@ -3,6 +3,7 @@ import logging
 
 from celery.exceptions import SoftTimeLimitExceeded
 from core.database import SessionLocal
+from core.security import audit
 from models.database import Course, File, IngestionStatus, KnowledgeChunk, User
 from services.rag.chunk import chunk_document
 from services.rag.embed import embed_all
@@ -76,6 +77,19 @@ def ingest_document(self, file_id: int, course_id: int, user_id: int):
             db.commit()
             logger.exception("ingestion failed for file %s", file.id)
             raise self.retry(exc=exc)
+
+        audit(
+            db,
+            actor_id=user_id,
+            action="couse file ingestion finished",
+            entity_type="file",
+            entity_id=file_id,
+            details={
+                "course_id": course_id,
+                "user_id": user_id,
+                "file_id": file_id,
+            },
+        )
 
     finally:
         db.close()

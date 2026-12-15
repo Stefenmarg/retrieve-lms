@@ -1,5 +1,6 @@
 from modules.endpoints.courses import list_joined
-from modules.uilib import COURSE_COLUMNS, PAGINATION_SIZE
+from modules.uilib.columns import COURSE_COLUMNS, PAGINATION_SIZE
+from modules.uilib.modifications import shorten
 from nicegui import ui
 
 
@@ -8,6 +9,15 @@ async def joined_courses(slot):
         courses = await list_joined() or []
 
         ui.label("Courses you have joined").classes("text-xl mt-2")
+
+        courses = [
+            {
+                **r,
+                "short_name": shorten(r["name"]),
+                "short_description": shorten(r["description"]),
+            }
+            for r in courses
+        ]
 
         table = ui.table(
             columns=COURSE_COLUMNS,

@@ -2,7 +2,6 @@ from typing import Literal
 
 from modules.api import clear_session, make_api_call
 from modules.uilib import COURSE_JOIN_TYPES, COURSE_LLM_TYPES
-from nicegui import app
 
 
 async def list_available():
